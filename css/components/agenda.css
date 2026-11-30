@@ -467,7 +467,7 @@
 
 #slotDurationSelector .grid {
   display: grid !important;
-  grid-template-columns: repeat(5, 1fr) !important;
+  grid-template-columns: repeat(4, 1fr) !important;
   gap: 4px !important;
   background: rgba(255, 255, 255, 0.05) !important;
   border: 1px solid rgba(255, 255, 255, 0.1) !important;
@@ -901,7 +901,7 @@
   border-radius: 14px;
   box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
   width: 95%;
-  max-width: 512px;
+  max-width: 560px;
   padding: 24px;
   max-height: 90vh;
   overflow-y: auto;
@@ -1025,21 +1025,37 @@
   margin-top: 8px;
   padding-top: 16px;
   border-top: 1px solid var(--border);
-  gap: 10px;
-  flex-wrap: wrap;
+  gap: 8px;
+  flex-wrap: nowrap;
 }
 
 .radix-footer-left {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   margin-right: auto;
+  flex-wrap: nowrap;
 }
 
 .radix-footer-right {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
+  flex-wrap: nowrap;
+}
+
+#aptDialogFooter .btn {
+  height: 34px;
+  padding: 0 11px;
+  font-size: 0.8rem;
+  border-radius: 8px;
+  white-space: nowrap;
+}
+
+@media (max-width: 520px) {
+  .radix-dialog-footer {
+    flex-wrap: wrap;
+  }
 }
 
 .radix-btn-cancel {
@@ -1532,11 +1548,27 @@
   animation: pill-blink 1.6s ease-in-out infinite;
 }
 
+.pill-en-atención {
+  background: #14b8a6;
+  animation: pill-blink 1.6s ease-in-out infinite;
+}
+
 .pill-ausente { background: #64748b; }
 
 .week-card-apt-block.status-en-curso {
   border-left: 3px solid #f59e0b;
   background: rgba(245, 158, 11, 0.09);
+}
+
+.week-card-apt-block.status-en-atención {
+  border-left: 3px solid #14b8a6;
+  background: rgba(20, 184, 166, 0.09);
+}
+
+.week-card-apt-block.status-ausente {
+  border-left: 3px solid #64748b;
+  background: rgba(100, 116, 139, 0.07);
+  opacity: 0.82;
 }
 
 @keyframes pill-blink {

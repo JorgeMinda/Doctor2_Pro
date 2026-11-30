@@ -58,14 +58,17 @@ export function openModal(opts = {}) {
   // Mostrar/ocultar campos de completación según el modo
   const completionFields = el('completionFields');
   const completionCostField = el('completionCostField');
+  const slotsCard = el('slotsCardWrapper');
   if (completingAppointmentId) {
     if (completionFields) completionFields.style.display = 'flex';
     if (completionCostField) completionCostField.style.display = 'flex';
+    if (slotsCard) slotsCard.style.display = 'none';
     if (modalTitle) modalTitle.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-calendar-check text-primary"><path d="M8 2v4"></path><path d="M16 2v4"></path><rect width="18" height="18" x="3" y="4" rx="2"></rect><path d="M3 10h18"></path><path d="m9 16 2 2 4-4"></path></svg> <span>Completar atención</span>`;
     if (saveBtn) saveBtn.innerHTML = 'Completar atención';
   } else {
     if (completionFields) completionFields.style.display = 'none';
     if (completionCostField) completionCostField.style.display = 'none';
+    if (slotsCard) slotsCard.style.display = '';
   }
 
   if (opts.appointment) {
@@ -1095,12 +1098,13 @@ window.startApt = async (aptId) => {
     return;
   }
 
-  // Validación: no se puede iniciar una consulta cuya fecha/hora ya transcurrió
+  // Validación: margen de 5 horas — se puede iniciar si el horario no pasó hace más de 5h
   const now = new Date();
   const timeClean = apt.time && apt.time.length === 5 ? apt.time : '00:00';
   const aptDateTime = new Date(`${apt.date}T${timeClean}:00`);
-  if (apt.date < todayStr || (apt.date === todayStr && aptDateTime < now)) {
-    showToast('WARNING️ No es posible iniciar una consulta con horario ya transcurrido (' + apt.time + ' hs).', 'error');
+  const fiveHoursAgo = new Date(now.getTime() - 5 * 60 * 60 * 1000);
+  if (aptDateTime < fiveHoursAgo) {
+    showToast(`No es posible iniciar esta cita. El horario (${apt.time} hs) superó el margen de 5 horas permitido.`, 'error');
     return;
   }
 
@@ -1117,6 +1121,15 @@ window.startApt = async (aptId) => {
     });
     return;
   }
+
+  // Confirmación antes de iniciar
+  const confirmed = await showConfirmDialog({
+    title: 'Iniciar consulta',
+    message: `¿Confirmás iniciar la consulta de <strong>${apt.patient_name || 'este paciente'}</strong> (${apt.time} hs)?`,
+    confirmLabel: 'Sí, iniciar',
+    cancelLabel: 'Cancelar'
+  });
+  if (!confirmed) return;
 
   try {
     await apiFetch(api.appointments, {

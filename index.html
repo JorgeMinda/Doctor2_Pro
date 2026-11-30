@@ -288,6 +288,7 @@
               <span>Recordatorios 24h</span>
               <span id="remindersCountBadge" style="background:#25d366; color:#fff; font-size:0.72rem; padding:1px 6px; border-radius:10px; font-weight:800; display:none;">0</span>
             </button>
+            <button id="agendaEmergencyBtn" class="primary emergency-trigger-btn" style="background: var(--danger); display: none;"><i class="fas fa-ambulance"></i> Cita Emergente</button>
             <button id="newAptBtn" class="primary"><i class="fas fa-plus"></i> Nuevo Turno</button>
           </div>
         </header>
@@ -325,6 +326,9 @@
                       <span class="legend-pill"><i style="background:#ef4444;"></i>Cancelado</span>
                       <span class="legend-pill"><i style="background:#6366f1;"></i>Atendido</span>
                       <span class="legend-pill"><i style="background:#f59e0b;"></i>Reprogramado</span>
+                      <span class="legend-pill"><i style="background:#f59e0b; animation:pill-blink 1.6s ease-in-out infinite;"></i>En curso</span>
+                      <span class="legend-pill"><i style="background:#14b8a6; animation:pill-blink 1.6s ease-in-out infinite;"></i>En Atención</span>
+                      <span class="legend-pill"><i style="background:#64748b;"></i>Ausente</span>
                     </div>
                     <button type="button" id="printPlanBtn" class="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-xs font-medium transition-colors border border-outline-variant bg-surface text-foreground hover:bg-surface-high h-7 px-2.5" title="Imprimir Planilla">
                       <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-printer h-3.5 w-3.5" aria-hidden="true"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"></path><rect x="6" y="14" width="12" height="8" rx="1"></rect></svg>
@@ -427,7 +431,7 @@
                 <button id="importPatientsBtn" class="ghost" title="Importar Excel / CSV"><i class="fas fa-file-import"></i> Importar</button>
                 <button id="exportPatientsBtn" class="ghost" title="Exportar CSV"><i class="fas fa-file-export"></i> Exportar</button>
                 <button id="newPatientBtn" class="primary"><i class="fas fa-user-plus"></i> Nuevo Paciente</button>
-                <button id="emergencyBtn" class="primary" style="background:var(--danger); display:none;"><i class="fas fa-ambulance"></i> Cita Emergente</button>
+                <button id="emergencyBtn" class="primary emergency-trigger-btn" style="background:var(--danger); display:none;"><i class="fas fa-ambulance"></i> Cita Emergente</button>
               </div>
             </div>
             
@@ -695,7 +699,6 @@
               <span class="block">Duración de la cita:</span>
               <div class="grid">
                 <button type="button" data-duration="30" class="active">30 min</button>
-                <button type="button" data-duration="45">45 min</button>
                 <button type="button" data-duration="60">60 min</button>
                 <button type="button" data-duration="90">90 min</button>
                 <button type="button" data-duration="120">120 min</button>
