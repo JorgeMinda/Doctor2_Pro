@@ -1,4 +1,4 @@
-﻿/**
+/**
  * branding-assets.js - Identidad Corporativa y Recursos de Marca Nani Dent
  */
 export const NANI_DENT_LOGO_SRC = 'assets/logo.png';

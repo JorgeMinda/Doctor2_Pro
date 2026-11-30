@@ -143,10 +143,17 @@ export async function apiFetch(url, options = {}) {
   }
 
   try {
+    const authHeaders = {};
+    if (state?.token) {
+      authHeaders['Authorization'] = `Bearer ${state.token}`;
+    }
+
     const res = await fetch(url, {
       ...options,
+      credentials: options.credentials || 'same-origin',
       headers: {
         'Content-Type': 'application/json',
+        ...authHeaders,
         ...(options.headers || {})
       }
     });

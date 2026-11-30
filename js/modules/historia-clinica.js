@@ -424,7 +424,7 @@ export function createHistoriaClinica(patient, notes = [], plans = [], canEdit =
               <div class="vital-label" style="white-space:nowrap;"><i class="fas fa-temperature-half"></i> Temperatura</div>
               <div class="vital-input-wrap" style="display:flex !important; flex-direction:row !important; align-items:center !important; flex-wrap:nowrap !important; gap:6px;">
                 <input id="hcTemp" type="text" placeholder="36.5" value="${sig.temp || ''}" style="flex:1 1 auto !important; min-width:0 !important; width:100% !important;">
-                <span class="vital-unit" style="flex-shrink:0 !important; white-space:nowrap !important;">°C</span>
+                <span class="vital-unit" style="flex-shrink:0 !important; white-space:nowrap !important;">degC</span>
               </div>
             </div>
             <div class="vital-card" style="min-width:0;">
@@ -451,7 +451,7 @@ export function createHistoriaClinica(patient, notes = [], plans = [], canEdit =
           </div>
           <div style="margin-top:14px; display:flex; justify-content:flex-end;">
             <div id="hcImcBadge" class="badge" style="font-size:0.92rem; padding:6px 14px; font-weight:700; background:var(--primary-light); color:var(--primary);">
-              IMC: —
+              IMC: -
             </div>
           </div>
         </div>
@@ -1214,7 +1214,7 @@ function setupInteractiveHandlers(container, patient, notes, onSaveNote, canEdit
         imcBadge.style.background = bg;
       }
     } else if (imcBadge) {
-      imcBadge.textContent = 'IMC: —';
+      imcBadge.textContent = 'IMC: -';
     }
   }
 
@@ -2476,7 +2476,7 @@ function openLightbox(att) {
         ? `<iframe src="${att.url}" style="width:80vw; height:80vh; border:none; border-radius:8px;"></iframe>`
         : `<img src="${att.url}" style="max-width:100%; max-height:80vh; border-radius:8px; box-shadow:0 8px 30px rgba(0,0,0,0.5);" />`
       }
-      <p style="color:#fff; margin-top:10px; font-size:0.9rem;">${att.originalName} · ${att.date || ''}</p>
+      <p style="color:#fff; margin-top:10px; font-size:0.9rem;">${att.originalName} . ${att.date || ''}</p>
     </div>
   `;
   

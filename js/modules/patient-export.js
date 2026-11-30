@@ -153,7 +153,7 @@ export function createExportActions(patient, notes = [], plans = [], professiona
             <img src="${NANI_DENT_LOGO_BASE64}" alt="Nani Dent" style="max-height:50px; width:auto; object-fit:contain;">
             <div>
               <h1>${clinicName}</h1>
-              <p style="color:#64748b; margin:2px 0 0; font-size:11px; letter-spacing:0.5px;">AMOR EN CADA SONRISA · Ficha del Paciente</p>
+              <p style="color:#64748b; margin:2px 0 0; font-size:11px; letter-spacing:0.5px;">AMOR EN CADA SONRISA . Ficha del Paciente</p>
             </div>
           </div>
           <div style="text-align:right; font-size:11px; color:#64748b;">
@@ -312,7 +312,7 @@ export function createExportActions(patient, notes = [], plans = [], professiona
             <img src="${NANI_DENT_LOGO_BASE64}" alt="Nani Dent" style="max-height:46px; width:auto; object-fit:contain;">
             <div>
               <div class="hc-title">${clinicName} - HISTORIA CLÍNICA ODONTOLÓGICA</div>
-              <div class="hc-subtitle">Sistema Odontológico Integral · Cumplimiento CIE-10 OMS / MSP</div>
+              <div class="hc-subtitle">Sistema Odontológico Integral . Cumplimiento CIE-10 OMS / MSP</div>
             </div>
           </div>
           <div style="text-align:right;">
@@ -357,7 +357,7 @@ export function createExportActions(patient, notes = [], plans = [], professiona
               ${antecedentes.length > 0 ? antecedentes.map(a => `<span class="chip">${a}</span>`).join('') : '<span style="color:#64748b;">Sin antecedentes patológicos declarados.</span>'}
               ${hc.antecedentesOtros ? `<div style="margin-top:4px; font-size:11px;"><strong>Otros:</strong> ${hc.antecedentesOtros}</div>` : ''}
             </div>
-            ${hc.bifosfonatos ? `<div style="margin-top:4px; color:#b91c1c; font-weight:600; font-size:11px;">⚠️ ALERTA: Paciente con tratamiento de Bifosfonatos / Medicación Antirreabsortiva (${hc.bifosfonatosDetalle || 'Precaución de osteonecrosis'})</div>` : ''}
+            ${hc.bifosfonatos ? `<div style="margin-top:4px; color:#b91c1c; font-weight:600; font-size:11px;">WARNING️ ALERTA: Paciente con tratamiento de Bifosfonatos / Medicación Antirreabsortiva (${hc.bifosfonatosDetalle || 'Precaución de osteonecrosis'})</div>` : ''}
           </div>
         </div>
 
@@ -368,7 +368,7 @@ export function createExportActions(patient, notes = [], plans = [], professiona
             <div class="data-item"><label>Presión Arterial (PA):</label><span>${sv.pa || '-'} mmHg</span></div>
             <div class="data-item"><label>Frecuencia Cardíaca (FC):</label><span>${sv.fc || '-'} lpm</span></div>
             <div class="data-item"><label>Frecuencia Respiratoria:</label><span>${sv.fr || '-'} rpm</span></div>
-            <div class="data-item"><label>Temperatura:</label><span>${sv.temp || '-'} °C</span></div>
+            <div class="data-item"><label>Temperatura:</label><span>${sv.temp || '-'} degC</span></div>
             <div class="data-item"><label>Peso:</label><span>${sv.peso || '-'} kg</span></div>
             <div class="data-item"><label>Talla / Estatura:</label><span>${sv.talla || '-'} m</span></div>
             <div class="data-item"><label>IMC Calculado:</label><span>${sv.imc || '-'}</span></div>

@@ -96,7 +96,7 @@ export function createWhatsAppManager(onStatusChange) {
           </div>
           <div>
             <h4 style="margin:0; color:var(--text);">Modo Directo WhatsApp Web / App</h4>
-            <p class="muted" style="font-size:0.85rem; margin:0;">100% Gratuito · Cero configuración · Abre tu WhatsApp ya conectado</p>
+            <p class="muted" style="font-size:0.85rem; margin:0;">100% Gratuito . Cero configuración . Abre tu WhatsApp ya conectado</p>
           </div>
         </div>
 
@@ -275,8 +275,8 @@ export function normalizeWhatsAppPhone(phone) {
   if (clean.startsWith('0')) clean = clean.substring(1);
 
   if (!clean.startsWith('593')) {
-    if (clean.length === 9) return `593${clean}`;                  // 0999123456 → 593999123456
-    if (clean.length === 8) return `593${clean}`;                  // 02 1234567 → 59321234567
+    if (clean.length === 9) return `593${clean}`;                  // 0999123456 -> 593999123456
+    if (clean.length === 8) return `593${clean}`;                  // 02 1234567 -> 59321234567
     if (clean.length === 10 && clean.startsWith('9')) return `593${clean.substring(1)}`;
   }
 
@@ -303,9 +303,9 @@ export async function sendWhatsAppReport(phone, patientName, customMessage = '')
 
 /**
  * Envía recordatorio o aviso de turno por WhatsApp (click-to-chat).
- * - Sin customReason  → recordatorio de la cita.
- * - Con customReason  → aviso de modificación / cancelación / bloqueo.
- * - Con customMessage → usa el texto tal como lo escribió el usuario.
+ * - Sin customReason  -> recordatorio de la cita.
+ * - Con customReason  -> aviso de modificación / cancelación / bloqueo.
+ * - Con customMessage -> usa el texto tal como lo escribió el usuario.
  */
 export function sendWhatsAppReminder(patientPhone, patientName, date, time, customReason = '', customMessage = '') {
   const name = patientName || 'paciente';

@@ -299,8 +299,8 @@ window.insertQuickReply = (type) => {
     confirmacion: `Estimad@ ${activePatient.name}, le confirmamos su cita odontológica para el ${aptDate} a las ${aptTime} hs con ${profName} en Nani Dent. Por favor llegue 10 minutos antes. ¡Le esperamos!`,
     recordatorio: `Estimad@ ${activePatient.name}, le recordamos su cita odontológica programada para mañana a las ${aptTime} hs con ${profName} en Nani Dent. Por favor responda a este mensaje con un 1 para confirmar o un 2 para reprogramar.`,
     postoperatorio: `Estimad@ ${activePatient.name}, le recordamos las indicaciones post-tratamiento: evitar enjuagues bruscos, no consumir alimentos duros ni calientes por 24 horas y tomar la medicación indicada. Ante cualquier consulta, estamos a su disposición.`,
-    ubicacion: `📍 Consultorio Nani Dent · Amor en cada sonrisa.\nDirección: Av. Principal y Consultorios Médicos.\nSi necesita asistencia para llegar, con gusto le guiamos.`,
-    pago: `Estimad@ ${activePatient.name}, adjuntamos los datos para realizar su pago o abono:\n• Banco Pichincha / Produbanco\n• A nombre de: Nani Dent\nPor favor envíenos el comprobante una vez realizada la transferencia. ¡Muchas gracias!`
+    ubicacion: `📍 Consultorio Nani Dent . Amor en cada sonrisa.\nDirección: Av. Principal y Consultorios Médicos.\nSi necesita asistencia para llegar, con gusto le guiamos.`,
+    pago: `Estimad@ ${activePatient.name}, adjuntamos los datos para realizar su pago o abono:\n- Banco Pichincha / Produbanco\n- A nombre de: Nani Dent\nPor favor envíenos el comprobante una vez realizada la transferencia. ¡Muchas gracias!`
   };
 
   input.value = templates[type] || '';

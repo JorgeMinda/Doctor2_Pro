@@ -196,7 +196,7 @@ export function openCertificateModal(patient, initialData = {}) {
             <span style="font-weight:700; font-size:0.85rem; color:var(--primary);"><i class="fas fa-user-md"></i> Datos del Profesional Tratante</span>
             ${profs.length > 0 ? `
               <select id="certProfSelector" style="padding:4px 8px; font-size:0.82rem; border-radius:6px; border:1px solid var(--border); background:var(--surface); color:var(--text);">
-                ${profs.map(p => `<option value="${p.id}" ${p.id === selectedProf.id ? 'selected' : ''}>${p.name} · ${p.specialty || 'Profesional'}</option>`).join('')}
+                ${profs.map(p => `<option value="${p.id}" ${p.id === selectedProf.id ? 'selected' : ''}>${p.name} . ${p.specialty || 'Profesional'}</option>`).join('')}
               </select>
             ` : ''}
           </div>
@@ -510,8 +510,8 @@ export function openCertificateModal(patient, initialData = {}) {
       `*Emisión:* ${certData.ciudadFechaLarga}%0A%0A` +
       `👤 *Paciente:* ${certData.paciente.nombre}%0A` +
       `🆔 *Cédula CI:* ${certData.paciente.cedula}%0A` +
-      `📋 *Historia Clínica N°:* ${certData.paciente.historiaClinica}%0A` +
-      `📅 *Fecha y Hora de Atención:* ${certData.atencion.fechaTexto} · ${certData.atencion.hora}%0A` +
+      `📋 *Historia Clínica Ndeg:* ${certData.paciente.historiaClinica}%0A` +
+      `📅 *Fecha y Hora de Atención:* ${certData.atencion.fechaTexto} . ${certData.atencion.hora}%0A` +
       `🩺 *Diagnóstico:* ${certData.diagnosticoTexto}%0A` +
       `📝 *Observación:* ${certData.observacion}%0A`;
 
@@ -521,7 +521,7 @@ export function openCertificateModal(patient, initialData = {}) {
 
     msg += `%0A👨‍⚕️ *Profesional:* ${certData.doctor.nombreMayusculas}%0A` +
       `🏥 *Especialidad:* ${certData.doctor.especialidad}%0A` +
-      `🏛️ *Reg. Senescyt:* ${certData.doctor.senescyt} · CI: ${certData.doctor.cedula}%0A` +
+      `🏛️ *Reg. Senescyt:* ${certData.doctor.senescyt} . CI: ${certData.doctor.cedula}%0A` +
       `_Certificado emitido formalmente desde Doctor2 Pro_`;
 
     if (phone) {

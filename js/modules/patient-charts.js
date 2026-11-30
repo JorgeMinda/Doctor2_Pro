@@ -54,8 +54,8 @@ function createPatientSummary(patient, notes, appointments) {
       <div class="summary-avatar avatar" style="width:48px; height:48px; font-size:1.2rem;"><i class="fas fa-user"></i></div>
       <div class="summary-info">
         <h3 style="margin:0;">${patient.name}</h3>
-        <p class="muted" style="margin:2px 0 0; font-size:0.85rem;">${patient.phone || ''} · ${patient.email || ''}</p>
-        <p class="muted" style="margin:2px 0 0; font-size:0.85rem;">${patient.age ? patient.age + ' años' : ''} ${patient.health_insurance || patient.insurance ? '· ' + (patient.health_insurance || patient.insurance) : ''}</p>
+        <p class="muted" style="margin:2px 0 0; font-size:0.85rem;">${patient.phone || ''} . ${patient.email || ''}</p>
+        <p class="muted" style="margin:2px 0 0; font-size:0.85rem;">${patient.age ? patient.age + ' años' : ''} ${patient.health_insurance || patient.insurance ? '. ' + (patient.health_insurance || patient.insurance) : ''}</p>
       </div>
     </div>
     <div class="summary-stats" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(130px, 1fr)); gap:10px;">
@@ -354,7 +354,7 @@ function createTeethRowHtml(teeth, getStatus, surfaceData, arch) {
       <div class="tooth-box" data-tooth="${num}" style="cursor:pointer; text-align:center; width:34px;">
         <div style="font-size:0.75rem; font-weight:700; color:var(--muted);">${num}</div>
         <div style="width:32px; height:36px; border:1px solid var(--border); border-radius:4px; background:${bgFill}; color:${textColor}; display:flex; align-items:center; justify-content:center; font-size:0.75rem; font-weight:700; box-shadow:var(--shadow-sm);">
-          ${hasIssues ? '●' : ''}
+          ${hasIssues ? 'bullet' : ''}
         </div>
       </div>
     `;

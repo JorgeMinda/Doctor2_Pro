@@ -1,4 +1,4 @@
-﻿/**
+/**
  * cie11-catalogue.js - Catálogo Oficial CIE-11 de Odontología y Salud Bucal (OMS)
  * Proporciona búsqueda predictiva por código, nombre y sinónimos comunes.
  */

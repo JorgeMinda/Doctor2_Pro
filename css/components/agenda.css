@@ -397,17 +397,18 @@
 }
 
 /* =========================================================
-   SELECTOR VISUAL INTERACTIVO DE HORARIOS (Estilo Radix / Tailwind)
+   SELECTOR VISUAL INTERACTIVO DE HORARIOS (Estilo Cyberpunk Dark / Neon Mint)
    ========================================================= */
 
 .slots-card-wrapper,
 #slotsCardWrapper {
-  background: #ffffff !important;
-  border: 1px solid #cbd5e1 !important;
+  background: #090d16 !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
   border-radius: 16px !important;
-  padding: 16px !important;
-  box-shadow: 0 1px 2px rgba(0,0,0,0.05) !important;
-  color: #0f172a !important;
+  padding: 16px 14px !important;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45) !important;
+  color: #ffffff !important;
+  box-sizing: border-box !important;
 }
 
 .slots-card-head {
@@ -418,45 +419,94 @@
 }
 
 .slots-card-title {
-  font-size: 0.95rem !important;
+  font-size: 1.02rem !important;
   font-weight: 700 !important;
-  color: #0f172a !important;
+  color: #ffffff !important;
   letter-spacing: -0.01em !important;
   margin: 0 !important;
 }
 
 .slots-free-count,
 #slotsFreeCount {
-  font-size: 0.8rem !important;
+  font-size: 0.82rem !important;
   font-weight: 500 !important;
-  color: #64748b !important;
+  color: #94a3b8 !important;
 }
 
-/* Badge de rango horario seleccionado (inicio – fin según duración) */
+/* Badge de rango horario seleccionado */
 #selectedTimeBadge {
   font-size: 0.75rem !important;
   font-weight: 700 !important;
-  color: #0f766e !important;
-  background: #ccfbf1 !important;
-  border: 1px solid #5eead4 !important;
+  color: #042f2e !important;
+  background: #5eead4 !important;
+  border: 1px solid #2dd4bf !important;
   border-radius: 999px !important;
-  padding: 3px 10px !important;
+  padding: 2px 10px !important;
   white-space: nowrap !important;
-  letter-spacing: 0.01em;
+  box-shadow: 0 0 10px rgba(45, 212, 191, 0.4) !important;
 }
 #selectedTimeBadge.range-conflict {
-  color: #b91c1c !important;
-  background: #fee2e2 !important;
-  border-color: #fca5a5 !important;
+  color: #ffffff !important;
+  background: #ef4444 !important;
+  border-color: #f87171 !important;
+  box-shadow: 0 0 10px rgba(239, 68, 68, 0.4) !important;
 }
 
+/* Selector de Duración de la cita */
+#slotDurationSelector {
+  margin: 6px 0 10px !important;
+}
+
+#slotDurationSelector .block {
+  display: block !important;
+  font-size: 0.78rem !important;
+  font-weight: 600 !important;
+  color: #94a3b8 !important;
+  margin-bottom: 6px !important;
+}
+
+#slotDurationSelector .grid {
+  display: grid !important;
+  grid-template-columns: repeat(5, 1fr) !important;
+  gap: 4px !important;
+  background: rgba(255, 255, 255, 0.05) !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  border-radius: 8px !important;
+  padding: 4px !important;
+}
+
+#slotDurationSelector button {
+  all: unset !important;
+  box-sizing: border-box !important;
+  cursor: pointer !important;
+  border-radius: 6px !important;
+  padding: 6px 4px !important;
+  font-size: 0.75rem !important;
+  font-weight: 600 !important;
+  text-align: center !important;
+  color: #94a3b8 !important;
+  transition: all 0.15s ease !important;
+}
+
+#slotDurationSelector button:hover {
+  background: rgba(255, 255, 255, 0.08) !important;
+  color: #ffffff !important;
+}
+
+#slotDurationSelector button.active {
+  background: #0d9488 !important;
+  color: #ffffff !important;
+  box-shadow: 0 0 10px rgba(13, 148, 136, 0.5) !important;
+}
+
+/* Leyenda de estados */
 .slots-legend,
 #slotsLegend {
   display: flex !important;
   align-items: center !important;
   gap: 14px !important;
   margin-bottom: 12px !important;
-  font-size: 0.75rem !important;
+  font-size: 0.78rem !important;
   font-weight: 600 !important;
   user-select: none !important;
 }
@@ -468,10 +518,10 @@
 }
 
 .legend-item.disponible {
-  color: #64748b !important;
+  color: #2dd4bf !important;
 }
 .legend-item.ocupado {
-  color: #64748b !important;
+  color: #f43f5e !important;
 }
 .legend-item.pasado {
   color: #64748b !important;
@@ -482,14 +532,15 @@
   width: 8px !important;
   height: 8px !important;
   border-radius: 50% !important;
+  flex-shrink: 0 !important;
 }
 .legend-dot.disponible {
-  background: #00d293 !important;
-  box-shadow: 0 0 6px rgba(0, 210, 147, 0.6) !important;
+  background: #2dd4bf !important;
+  box-shadow: 0 0 8px rgba(45, 212, 191, 0.8) !important;
 }
 .legend-dot.ocupado {
-  background: #fb7185 !important;
-  box-shadow: 0 0 6px rgba(251, 113, 133, 0.6) !important;
+  background: #f43f5e !important;
+  box-shadow: 0 0 8px rgba(244, 63, 94, 0.8) !important;
 }
 .legend-dot.pasado {
   background: #64748b !important;
@@ -497,11 +548,16 @@
 
 /* Grilla de Horarios */
 .slots-grid-container,
-#slotsGridContainer {
+#slotsGridContainer,
+.slot-grid,
+#blockedTimeFromSlots,
+#blockedTimeToSlots,
+#newBlockedTimeFrom,
+#newBlockedTimeTo {
   display: grid !important;
   grid-template-columns: repeat(6, 1fr) !important;
   gap: 8px !important;
-  max-height: 240px !important;
+  max-height: 250px !important;
   overflow-y: auto !important;
   padding: 4px 2px !important;
   background: transparent !important;
@@ -510,673 +566,267 @@
 
 @media (max-width: 640px) {
   .slots-grid-container,
-  #slotsGridContainer {
+  #slotsGridContainer,
+  .slot-grid,
+  #blockedTimeFromSlots,
+  #blockedTimeToSlots {
     grid-template-columns: repeat(4, 1fr) !important;
   }
 }
 
 @media (max-width: 420px) {
   .slots-grid-container,
-  #slotsGridContainer {
+  #slotsGridContainer,
+  .slot-grid,
+  #blockedTimeFromSlots,
+  #blockedTimeToSlots {
     grid-template-columns: repeat(3, 1fr) !important;
   }
 }
 
-/* Resumen en vivo del rango elegido */
+/* Resumen en vivo del rango */
 .slot-live {
-  grid-column: 1 / -1;
-  margin-top: 4px;
-  padding: 7px 10px;
-  border-radius: 8px;
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
-  color: #0f172a;
-  font-size: 0.78rem;
-  font-weight: 600;
-  line-height: 1.35;
+  grid-column: 1 / -1 !important;
+  margin-top: 6px !important;
+  padding: 8px 12px !important;
+  border-radius: 8px !important;
+  background: rgba(255, 255, 255, 0.04) !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  color: #94a3b8 !important;
+  font-size: 0.78rem !important;
+  font-weight: 600 !important;
+  line-height: 1.35 !important;
 }
 .slot-live.conflict {
-  background: #fef2f2;
-  border-color: #fecaca;
-  color: #b91c1c;
+  background: rgba(239, 68, 68, 0.12) !important;
+  border-color: rgba(239, 68, 68, 0.3) !important;
+  color: #f87171 !important;
 }
 
-/* Botones de Turnos (Base) */
-#slotsGridContainer button,
+/* Base de Chips / Botones de Slot */
 .slot-chip-btn,
-.time-slot-btn {
+.time-slot-btn,
+#slotsGridContainer button,
+#blockedTimeFromSlots button,
+#blockedTimeToSlots button {
+  all: unset !important;
+  box-sizing: border-box !important;
   display: flex !important;
   flex-direction: column !important;
   align-items: center !important;
   justify-content: center !important;
-  gap: 3px !important;
   min-height: 44px !important;
-  padding: 7px 4px !important;
+  width: 100% !important;
+  padding: 6px 4px !important;
   border-radius: 10px !important;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace !important;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', monospace !important;
   font-size: 13px !important;
   font-weight: 600 !important;
   line-height: 1 !important;
   cursor: pointer !important;
-  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1) !important;
+  transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1) !important;
   user-select: none !important;
   outline: none !important;
-  box-sizing: border-box !important;
+  text-align: center !important;
 }
 
-#slotsGridContainer button svg,
+/* Iconos SVG dentro de los slots */
 .slot-chip-btn svg,
-.time-slot-btn svg {
+.time-slot-btn svg,
+#slotsGridContainer button svg,
+#blockedTimeFromSlots button svg,
+#blockedTimeToSlots button svg {
   width: 14px !important;
   height: 14px !important;
   min-width: 14px !important;
   min-height: 14px !important;
+  max-width: 14px !important;
+  max-height: 14px !important;
   display: inline-block !important;
   vertical-align: middle !important;
+  flex-shrink: 0 !important;
 }
 
-/* 1. DISPONIBLE */
-#slotsGridContainer button.slot-available,
-#slotsGridContainer button[data-status="available"],
-#slotsGridContainer button[class*="border-teal-500"] {
-  border: 1.5px solid rgba(45, 212, 191, 0.28) !important;
-  background: linear-gradient(145deg, rgba(240, 253, 250, 0.96), rgba(236, 253, 250, 0.72)) !important;
-  color: #00a8b5 !important;
-}
-#slotsGridContainer button.slot-available svg,
-#slotsGridContainer button[data-status="available"] svg,
-#slotsGridContainer button[class*="border-teal-500"] svg {
-  stroke: #5eead4 !important;
-}
-#slotsGridContainer button.slot-available:hover,
-#slotsGridContainer button[data-status="available"]:hover,
-#slotsGridContainer button[class*="border-teal-500"]:hover {
-  border-color: #2dd4bf !important;
-  background: rgba(45, 212, 191, 0.18) !important;
-  box-shadow: 0 0 14px rgba(45, 212, 191, 0.4) !important;
-  transform: translateY(-2px) !important;
-}
-#slotsGridContainer button.slot-available:active,
-#slotsGridContainer button[data-status="available"]:active,
-#slotsGridContainer button[class*="border-teal-500"]:active {
-  transform: scale(0.95) !important;
-}
-
-/* 2. OCUPADO */
-#slotsGridContainer button.slot-occupied,
-#slotsGridContainer button[data-status="occupied"],
-#slotsGridContainer button[class*="border-rose-500"] {
-  border: 1.5px solid rgba(249, 115, 22, 0.45) !important;
-  background: linear-gradient(145deg, rgba(255, 247, 237, 0.95), rgba(255, 237, 213, 0.7)) !important;
-  color: #ea580c !important;
-  cursor: pointer !important;
-  user-select: none !important;
-  opacity: 0.88 !important;
-}
-.slot-occupied-dot {
-  display: inline-block !important;
-  width: 6px !important;
-  height: 6px !important;
-  border-radius: 50% !important;
-  background: #fb7185 !important;
-}
-.slot-occupied-time {
-  text-decoration: line-through !important;
-  color: #fda4af !important;
-}
-.slot-occupied-text {
-  font-size: 10px !important;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
-  font-weight: 500 !important;
-  text-decoration: line-through !important;
-  color: rgba(251, 113, 133, 0.85) !important;
-  margin-top: 2px !important;
+.slot-time-content {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 6px !important;
   line-height: 1 !important;
 }
 
-/* 3. PASADO */
-#slotsGridContainer button.slot-past,
-#slotsGridContainer button[data-status="past"],
-#slotsGridContainer button[class*="border-white/10"] {
-  border: 1.5px solid rgba(148, 163, 184, 0.2) !important;
-  background: rgba(241, 245, 249, 0.8) !important;
-  color: #94a3b8 !important;
-  cursor: not-allowed !important;
-  user-select: none !important;
-  opacity: 0.7 !important;
+/* 1. DISPONIBLE (Mint / Teal Neon Glow) */
+.slot-chip-btn.slot-available,
+.slot-chip-btn[data-status="available"],
+#slotsGridContainer button.slot-available,
+#blockedTimeFromSlots button.slot-available,
+#blockedTimeToSlots button.slot-available {
+  border: 1.5px solid rgba(45, 212, 191, 0.75) !important;
+  background: rgba(13, 148, 136, 0.16) !important;
+  color: #2dd4bf !important;
 }
-#slotsGridContainer button.slot-past svg,
-#slotsGridContainer button[data-status="past"] svg,
-#slotsGridContainer button[class*="border-white/10"] svg {
-  stroke: rgba(255, 255, 255, 0.3) !important;
+.slot-chip-btn.slot-available svg,
+.slot-chip-btn[data-status="available"] svg,
+#slotsGridContainer button.slot-available svg {
+  stroke: #2dd4bf !important;
+}
+.slot-chip-btn.slot-available:hover,
+.slot-chip-btn[data-status="available"]:hover,
+#slotsGridContainer button.slot-available:hover {
+  border-color: #2dd4bf !important;
+  background: rgba(45, 212, 191, 0.25) !important;
+  box-shadow: 0 0 14px rgba(45, 212, 191, 0.45) !important;
+  transform: translateY(-2px) !important;
+  color: #5eead4 !important;
+}
+.slot-chip-btn.slot-available:active,
+.slot-chip-btn[data-status="available"]:active,
+#slotsGridContainer button.slot-available:active {
+  transform: scale(0.96) !important;
 }
 
-/* 4. SELECCIONADO */
+/* 2. SELECCIONADO (Vibrant Teal Gradient + Glow) */
+.slot-chip-btn.slot-selected,
+.slot-chip-btn[data-status="selected"],
+.slot-chip-btn[aria-pressed="true"],
 #slotsGridContainer button.slot-selected,
-#slotsGridContainer button[data-status="selected"],
-#slotsGridContainer button[aria-pressed="true"],
-#slotsGridContainer button[class*="from-teal-500"] {
-  border: 1px solid rgba(20, 184, 166, 0.9) !important;
+#blockedTimeFromSlots button.slot-selected,
+#blockedTimeToSlots button.slot-selected {
+  border: 1.5px solid #2dd4bf !important;
   background: linear-gradient(135deg, #14b8a6 0%, #059669 100%) !important;
   color: #ffffff !important;
-  transform: scale(1.04) !important;
-  box-shadow: 0 0 18px rgba(45, 212, 191, 0.4), 0 6px 18px rgba(15, 118, 110, 0.16) !important;
+  transform: scale(1.03) !important;
+  box-shadow: 0 0 18px rgba(45, 212, 191, 0.6) !important;
   cursor: pointer !important;
   z-index: 2 !important;
 }
-#slotsGridContainer button.slot-selected svg,
-#slotsGridContainer button[data-status="selected"] svg,
-#slotsGridContainer button[aria-pressed="true"] svg,
-#slotsGridContainer button[class*="from-teal-500"] svg {
+.slot-chip-btn.slot-selected svg,
+.slot-chip-btn[data-status="selected"] svg,
+#slotsGridContainer button.slot-selected svg {
   stroke: #ffffff !important;
 }
-#slotsGridContainer button.slot-selected:hover,
-#slotsGridContainer button[data-status="selected"]:hover,
-#slotsGridContainer button[aria-pressed="true"]:hover,
-#slotsGridContainer button[class*="from-teal-500"]:hover {
-  box-shadow: 0 0 24px rgba(45, 212, 191, 0.75) !important;
+.slot-chip-btn.slot-selected:hover,
+.slot-chip-btn[data-status="selected"]:hover,
+#slotsGridContainer button.slot-selected:hover {
+  box-shadow: 0 0 24px rgba(45, 212, 191, 0.8) !important;
   transform: translateY(-2px) scale(1.05) !important;
 }
-#slotsGridContainer button.slot-selected:active,
-#slotsGridContainer button[data-status="selected"]:active,
-#slotsGridContainer button[aria-pressed="true"]:active,
-#slotsGridContainer button[class*="from-teal-500"]:active {
-  transform: scale(0.98) !important;
+.slot-chip-btn.slot-selected:active,
+.slot-chip-btn[data-status="selected"]:active,
+#slotsGridContainer button.slot-selected:active {
+  transform: scale(0.96) !important;
 }
 
-/* 5. RANGO CONTIGUO POR DURACIÓN (bloques intermedios que abarca la cita) */
-#slotsGridContainer button.slot-range,
-#slotsGridContainer button[data-range="true"] {
-  border: 2px solid #14b8a6 !important;
-  background: linear-gradient(135deg, #0f766e 0%, #059669 100%) !important;
+/* 3. OCUPADO (Dark Rose Background + Line-through) */
+.slot-chip-btn.slot-occupied,
+.slot-chip-btn.slot-occupied-indicator,
+.slot-chip-btn[data-status="occupied"],
+#slotsGridContainer button.slot-occupied,
+#blockedTimeFromSlots button.slot-occupied,
+#blockedTimeToSlots button.slot-occupied {
+  border: 1.5px solid rgba(244, 63, 94, 0.5) !important;
+  background: rgba(225, 29, 72, 0.14) !important;
+  color: #f43f5e !important;
+  cursor: not-allowed !important;
+  opacity: 0.9 !important;
+  gap: 2px !important;
+}
+.slot-occupied-top {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 4px !important;
+  line-height: 1 !important;
+}
+.slot-occupied-dot {
+  display: inline-block !important;
+  width: 5px !important;
+  height: 5px !important;
+  border-radius: 50% !important;
+  background: #f43f5e !important;
+  flex-shrink: 0 !important;
+}
+.slot-occupied-time {
+  text-decoration: line-through !important;
+  font-size: 13px !important;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace !important;
+  color: #f43f5e !important;
+  font-weight: 600 !important;
+}
+.slot-occupied-text {
+  font-size: 10px !important;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
+  font-weight: 500 !important;
+  text-decoration: line-through !important;
+  color: #fb7185 !important;
+  line-height: 1.1 !important;
+  margin-top: 1px !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+  max-width: 90% !important;
+}
+
+/* 4. PASADO (Dark Muted / Transcurrido) */
+.slot-chip-btn.slot-past,
+.slot-chip-btn[data-status="past"],
+#slotsGridContainer button.slot-past {
+  border: 1.5px solid rgba(255, 255, 255, 0.1) !important;
+  background: rgba(255, 255, 255, 0.03) !important;
+  color: rgba(255, 255, 255, 0.35) !important;
+  cursor: not-allowed !important;
+  user-select: none !important;
+  opacity: 0.65 !important;
+}
+.slot-chip-btn.slot-past svg,
+.slot-chip-btn[data-status="past"] svg,
+#slotsGridContainer button.slot-past svg {
+  stroke: rgba(255, 255, 255, 0.35) !important;
+}
+
+/* 5. RANGO CONTIGUO POR DURACIÓN */
+.slot-chip-btn.slot-range,
+.slot-chip-btn[data-range="true"],
+#slotsGridContainer button.slot-range {
+  border: 1.5px solid #2dd4bf !important;
+  background: rgba(20, 184, 166, 0.5) !important;
   color: #ffffff !important;
   cursor: pointer !important;
-  box-shadow: 0 0 10px rgba(20, 184, 166, 0.5) !important;
+  box-shadow: 0 0 10px rgba(20, 184, 166, 0.4) !important;
 }
-#slotsGridContainer button.slot-range svg,
-#slotsGridContainer button[data-range="true"] svg {
+.slot-chip-btn.slot-range svg,
+#slotsGridContainer button.slot-range svg {
   stroke: #ffffff !important;
 }
-#slotsGridContainer button.slot-range:hover,
-#slotsGridContainer button[data-range="true"]:hover {
-  border-color: #5eead4 !important;
-  background: linear-gradient(135deg, #0d9488 0%, #0f766e 100%) !important;
-  color: #ffffff !important;
-  box-shadow: 0 0 14px rgba(45, 212, 191, 0.5) !important;
+.slot-chip-btn.slot-range:hover,
+#slotsGridContainer button.slot-range:hover {
+  background: rgba(20, 184, 166, 0.7) !important;
   transform: translateY(-2px) !important;
+  box-shadow: 0 0 14px rgba(45, 212, 191, 0.5) !important;
 }
-#slotsGridContainer button.slot-range:active,
-#slotsGridContainer button[data-range="true"]:active {
-  transform: scale(0.95) !important;
-}
-
-/* ==========================================================
-   AGENDA / SLOTS DE HORARIOS
-   ========================================================== */
-
-
-/* Contenedor de la rejilla */
-.slot-grid,
-#blockedTimeFromSlots,
-#blockedTimeToSlots,
-#newBlockedTimeFrom,
-#newBlockedTimeTo {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 8px;
+.slot-chip-btn.slot-range:active,
+#slotsGridContainer button.slot-range:active {
+  transform: scale(0.96) !important;
 }
 
-
-
-
-/* ==========================================================
-   BASE
-   ========================================================== */
-
-
-.slot-chip-btn {
-    position: relative;
-
-
-    min-height: 52px;
-    min-width: 0;
-
-
-    border-radius: 10px;
-
-
-    font-family:
-        ui-monospace,
-        SFMono-Regular,
-        Menlo,
-        Monaco,
-        Consolas,
-        monospace;
-
-
-    font-size: 13px;
-    font-weight: 600;
-    line-height: 1;
-
-
-    cursor: pointer;
-
-
-    transition:
-        transform 180ms ease,
-        border-color 180ms ease,
-        background 180ms ease,
-        box-shadow 180ms ease,
-        color 180ms ease,
-        opacity 180ms ease;
+/* Custom Scrollbar for Slots Container */
+.custom-slots-scrollbar::-webkit-scrollbar,
+.slots-grid-container::-webkit-scrollbar {
+  width: 6px;
 }
-
-
-
-
-/* ==========================================================
-   DISPONIBLE
-   ========================================================== */
-
-
-.slot-chip-btn.slot-available {
-
-
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-
-
-    padding: 8px 6px;
-
-
-    border: 1.5px solid rgba(45, 212, 191, 0.28);
-
-
-    /* Fondo glass muy parecido a la segunda imagen */
-    background:
-        linear-gradient(
-            145deg,
-            rgba(240, 253, 250, 0.96),
-            rgba(236, 253, 250, 0.72)
-        );
-
-
-    color: #00a8b5;
-
-
-    box-shadow:
-        0 2px 8px rgba(15, 118, 110, 0.04);
-}
-
-
-
-
-/* Hora + icono */
-
-
-.slot-chip-btn.slot-available > span:first-child {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-
-
-    gap: 5px;
-
-
-    color: #00a8b5;
-}
-
-
-
-
-/* Reloj */
-
-
-.slot-chip-btn.slot-available svg {
-    width: 14px;
-    height: 14px;
-
-
-    color: #14b8a6;
-
-
-    flex-shrink: 0;
-}
-
-
-
-
-/* Hover */
-
-
-.slot-chip-btn.slot-available:hover {
-
-
-    transform: translateY(-2px);
-
-
-    border-color: rgba(20, 184, 166, 0.65);
-
-
-    background:
-        linear-gradient(
-            145deg,
-            rgba(204, 251, 241, 0.98),
-            rgba(240, 253, 250, 0.92)
-        );
-
-
-    color: #008f99;
-
-
-    box-shadow:
-        0 0 0 1px rgba(45, 212, 191, 0.06),
-        0 0 16px rgba(45, 212, 191, 0.20),
-        0 5px 14px rgba(15, 118, 110, 0.10);
-}
-
-
-
-
-/* Click */
-
-
-.slot-chip-btn.slot-available:active {
-    transform: scale(0.95);
-}
-
-
-
-
-/* ==========================================================
-   SLOT SELECCIONADO
-   ========================================================== */
-
-
-.slot-chip-btn.slot-selected {
-
-
-    display: flex;
-    flex-direction: column
-    align-items: center
-    justify-content: center
-
-
-    padding: 8px 6px
-
-
-    border: 1px solid rgba(20, 184, 166, 0.9)
-
-
-    background:
-        linear-gradient(
-            135deg,
-            #14b8a6 0%,
-            #059669 100%
-        )
-
-
-    color: #ffffff
-
-
-    transform: scale(1.04)
-
-
-    box-shadow:
-        0 0 18px rgba(45, 212, 191, 0.40),
-        0 6px 18px rgba(15, 118, 110, 0.16)
-
-
-    z-index: 2
-}
-
-
-
-
-.slot-chip-btn.slot-selected:hover {
-
-
-    transform: scale(1.06) translateY(-1px)
-
-
-    box-shadow:
-        0 0 24px rgba(45, 212, 191, 0.52),
-        0 8px 20px rgba(15, 118, 110, 0.18)
-}
-
-
-
-
-.slot-chip-btn.slot-selected svg {
-    color: #ffffff;
-}
-
-
-
-
-/* ==========================================================
-   OCUPADO
-   ========================================================== */
-
-
-.slot-chip-btn.slot-occupied-indicator {
-
-
-    display: flex
-    flex-direction: column
-    align-items: center
-    justify-content: center
-
-
-    min-height: 52px
-
-
-    padding: 7px 5px
-
-
-    border: 1.5px solid rgba(249, 115, 22, 0.45)
-
-
-    border-radius: 10px
-
-
-    background:
-        linear-gradient(
-            145deg,
-            rgba(255, 247, 237, 0.95),
-            rgba(255, 237, 213, 0.70)
-        )
-
-
-    color: #ea580c
-
-
-    cursor: not-allowed
-
-
-    opacity: 0.88
-}
-
-
-
-
-/* Hover ocupado */
-
-
-.slot-chip-btn.slot-occupied-indicator:hover {
-
-
-    border-color: rgba(249, 115, 22, 0.65)
-
-
-    background:
-        linear-gradient(
-            145deg,
-            rgba(255, 247, 237, 1),
-            rgba(255, 237, 213, 0.85)
-        )
-
-
-    box-shadow:
-        0 0 12px rgba(249, 115, 22, 0.12)
-}
-
-
-
-
-/* ==========================================================
-   CONTENIDO INTERNO
-   ========================================================== */
-
-
-.slot-chip-btn .slot-time {
-    display: flex
-    align-items: center
-    justify-content: center
-
-
-    gap: 5px
-
-
-    font-size: 13px
-    font-weight: 600
-}
-
-
-
-
-/* Nombre / paciente */
-
-
-.slot-chip-btn .slot-patient,
-.slot-chip-btn .patient-name {
-    margin-top: 4px
-
-
-    font-size: 9px
-    line-height: 1.1
-
-
-    font-family:
-        Inter,
-        ui-sans-serif,
-        system-ui,
-        sans-serif
-}
-
-
-
-
-/* Punto de estado */
-
-
-.slot-chip-btn .slot-status-dot {
-    width: 5px
-    height: 5px
-
-
-    margin-top: 4px
-
-
-    border-radius: 50%
-
-
-    background: #f97316
-}
-
-
-
-
-/* ==========================================================
-   ESTADOS DESHABILITADOS
-   ========================================================== */
-
-
-.slot-chip-btn:disabled {
-    cursor: not-allowed
-    opacity: 0.45
-    transform: none !important
-    box-shadow: none !important
-}
-
-
-
-
-/* ==========================================================
-   RESPONSIVE
-   ========================================================== */
-
-
-@media (min-width: 768px) {
-
-
-    .slot-grid,
-    #blockedTimeFromSlots,
-    #blockedTimeToSlots,
-    #newBlockedTimeFrom,
-    #newBlockedTimeTo {
-        grid-template-columns: repeat(4, minmax(0, 1fr));
-    }
-}
-
-
-@media (min-width: 1024px) {
-
-
-    .slot-grid,
-    #blockedTimeFromSlots,
-    #blockedTimeToSlots,
-    #newBlockedTimeFrom,
-    #newBlockedTimeTo {
-        grid-template-columns: repeat(6, minmax(0, 1fr));
-    }
-}
-#slotDurationSelector {
-  margin: 4px 0 8px;
-}
-
-#slotDurationSelector .block {
-  display: block;
-  font-size: 0.78rem;
-  font-weight: 600;
-  color: #64748b;
-  margin-bottom: 6px;
-}
-
-#slotDurationSelector .grid {
-  display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  gap: 4px;
-  background: #f1f5f9;
-  border: 1px solid #e2e8f0;
-  border-radius: 8px;
-  padding: 4px;
-}
-
-#slotDurationSelector button {
-  all: unset;
-  box-sizing: border-box;
-  cursor: pointer;
+.custom-slots-scrollbar::-webkit-scrollbar-track,
+.slots-grid-container::-webkit-scrollbar-track {
+  background: rgba(255, 255, 255, 0.04);
   border-radius: 6px;
-  padding: 6px 4px;
-  font-size: 0.75rem;
-  font-weight: 600;
-  text-align: center;
-  color: #64748b;
-  transition: all 0.15s ease;
 }
-
-#slotDurationSelector button:hover {
-  background: #e2e8f0;
-  color: #1e293b;
+.custom-slots-scrollbar::-webkit-scrollbar-thumb,
+.slots-grid-container::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.25);
+  border-radius: 6px;
 }
-
-#slotDurationSelector button.active {
-  background: #0d9488;
-  color: #ffffff;
-  box-shadow: 0 1px 3px rgba(13, 148, 136, 0.4);
+.custom-slots-scrollbar::-webkit-scrollbar-thumb:hover,
+.slots-grid-container::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.4);
 }
 
 .bg-surface {
@@ -1805,7 +1455,7 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  .line-height: 1.3;
+  line-height: 1.3;
   margin-top: 2px;
 }
 

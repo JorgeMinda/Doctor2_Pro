@@ -10,5 +10,5 @@ echo.
 echo [2/2] Levantando servidor PHP en http://localhost:8000 ...
 echo Presiona Ctrl + C para detener el servidor.
 echo.
-php -S localhost:8000
+php -S localhost:8000 router.php
 pause

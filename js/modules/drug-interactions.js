@@ -256,7 +256,7 @@ export function showClinicalSafetyModal(safetyResult, onProceed) {
             ${a.alternatives && a.alternatives.length > 0 ? `
               <div style="background:var(--surface); padding:8px 12px; border-radius:6px; font-size:0.8rem;">
                 <strong style="color:var(--success);"><i class="fas fa-check-circle"></i> Alternativas Seguras Sugeridas:</strong>
-                <span style="color:var(--text); margin-left:6px;">${a.alternatives.join(' · ')}</span>
+                <span style="color:var(--text); margin-left:6px;">${a.alternatives.join(' . ')}</span>
               </div>
             ` : ''}
           </div>

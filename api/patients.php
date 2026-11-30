@@ -1,5 +1,7 @@
 <?php
 require_once __DIR__ . '/db.php';
+require_once __DIR__ . '/auth-guard.php';
+requireApiAuth();
 $db = getDatabase();
 
 $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';

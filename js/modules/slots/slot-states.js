@@ -1,7 +1,7 @@
 /**
  * slot-states.js - Lógica pura para determinar el estado de cada slot
  * 
- * Función pura: (slots, citas, bloqueos, ahora, selección) → estado por slot
+ * Función pura: (slots, citas, bloqueos, ahora, selección) -> estado por slot
  * Sin efectos secundarios, sin DOM, 100% testeable.
  */
 

@@ -88,7 +88,7 @@ export function createChatInboxHTML() {
             <div style="display:flex; gap:8px; margin-bottom:8px; overflow-x:auto;">
               <button class="ghost template-chip" data-template="greeting" style="font-size:0.75rem; padding:4px 8px; white-space:nowrap;">👋 Saludo</button>
               <button class="ghost template-chip" data-template="reminder" style="font-size:0.75rem; padding:4px 8px; white-space:nowrap;">📅 Recordatorio</button>
-              <button class="ghost template-chip" data-template="confirm" style="font-size:0.75rem; padding:4px 8px; white-space:nowrap;">✓ Confirmar</button>
+              <button class="ghost template-chip" data-template="confirm" style="font-size:0.75rem; padding:4px 8px; white-space:nowrap;">check Confirmar</button>
               <button class="ghost template-chip" data-template="location" style="font-size:0.75rem; padding:4px 8px; white-space:nowrap;">📍 Ubicación</button>
             </div>
             <div style="display:flex; gap:8px;">

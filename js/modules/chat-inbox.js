@@ -1,4 +1,4 @@
-﻿/**
+/**
  * chat-inbox.js - WhatsApp Inbox Master Component (Consultorios.pro)
  */
 import { initializeDataState, refreshDataFromState } from './chat-inbox-data.js';

@@ -15,10 +15,10 @@ export const CORONA_SVG_ICON = `<svg width="15" height="15" viewBox="0 0 24 24" 
 export const PROTESIS_FIJA_SVG_ICON = `<svg width="22" height="14" viewBox="0 0 26 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="1" y="2" width="6" height="10" rx="1" /><rect x="19" y="2" width="6" height="10" rx="1" /><line x1="7" y1="7" x2="19" y2="7" stroke-width="2" stroke-dasharray="3,2" /></svg>`;
 
 export const ODONTO_TOOLS_LIST = [
-  { id: 'caries', glyph: '●', label: 'Caries', scope: 'surface' },
-  { id: 'obturacion', glyph: '●', label: 'Obturación', scope: 'surface' },
+  { id: 'caries', glyph: 'bullet', label: 'Caries', scope: 'surface' },
+  { id: 'obturacion', glyph: 'bullet', label: 'Obturación', scope: 'surface' },
   { id: 'sellante', glyph: '✱', label: 'Sellante', scope: 'tooth' },
-  { id: 'extraccion', glyph: '✕', label: 'Extracción/Pérdida', scope: 'tooth' },
+  { id: 'extraccion', glyph: 'x', label: 'Extracción/Pérdida', scope: 'tooth' },
   { id: 'perdida-otra', glyph: '⊗', label: 'Pérdida (otra causa)', scope: 'tooth' },
   { id: 'endodoncia', glyph: '△', label: 'Endodoncia', scope: 'tooth' },
   { id: 'corona', glyph: CORONA_SVG_ICON, label: 'Corona', isSvg: true, scope: 'tooth' },
@@ -506,9 +506,9 @@ function renderCpoSummary(data) {
 
   return `
     <span style="font-weight:600; margin-right:6px;"><i class="fas fa-calculator"></i> CPO-D Oficial:</span>
-    <span style="color:#E24B4A;">C (Caries): <strong>${cPerm}</strong></span> · 
-    <span style="color:#dc2626;">P (Perdidos): <strong>${pPerm}</strong></span> · 
-    <span style="color:#378ADD;">O (Obturados): <strong>${oPerm}</strong></span> · 
+    <span style="color:#E24B4A;">C (Caries): <strong>${cPerm}</strong></span> . 
+    <span style="color:#dc2626;">P (Perdidos): <strong>${pPerm}</strong></span> . 
+    <span style="color:#378ADD;">O (Obturados): <strong>${oPerm}</strong></span> . 
     <span style="color:var(--primary); font-weight:700;">Total: ${cPerm + pPerm + oPerm}</span>
   `;
 }
@@ -611,7 +611,7 @@ function attachOdontogramEvents(container, patient, data) {
     const activeToolObj = ODONTO_TOOLS_LIST.find(t => t.id === currentTool) || ODONTO_TOOLS_LIST[1];
     let extraHint = '';
     if (currentTool.startsWith('protesis') && prosthesisRangeStart) {
-      extraHint = ` <small style="font-size:0.75rem; opacity:0.85;">(${prosthesisRangeStart} → clic final)</small>`;
+      extraHint = ` <small style="font-size:0.75rem; opacity:0.85;">(${prosthesisRangeStart} -> clic final)</small>`;
     }
     armedLabel.innerHTML = `<i class="fas fa-hand-pointer"></i> <strong>${activeToolObj.label}</strong>${extraHint}`;
     armedLabel.style.color = currentColor;

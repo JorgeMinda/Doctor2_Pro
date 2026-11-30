@@ -1,4 +1,4 @@
-﻿/**
+/**
  * meta-onboarding.js - Onboarding oficial de Meta WhatsApp Cloud API
  */
 const TENANT_ID = window.location.hostname.split('.')[0] || 'default';

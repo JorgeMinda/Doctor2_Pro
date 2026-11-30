@@ -1,0 +1,23 @@
+# =========================================================
+# PROTECCIÓN DE ARCHIVOS SENSIBLES - DOCTOR2_PRO
+# =========================================================
+<FilesMatch "\.(json|lock|sql|log|env|bat|py|md)$">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order Allow,Deny
+        Deny from all
+    </IfModule>
+</FilesMatch>
+
+# Permitir manifest.json para PWA
+<Files "manifest.json">
+    <IfModule mod_authz_core.c>
+        Require all granted
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order Deny,Allow
+        Allow from all
+    </IfModule>
+</Files>

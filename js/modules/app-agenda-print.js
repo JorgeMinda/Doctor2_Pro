@@ -91,7 +91,7 @@ async function buildPrintTable(type) {
     const prof = professionalsById.get(a.professional_id || a.professionalId);
     const pat = patientsById.get(a.patient_id || a.patientId);
     const patientName = a.patient_name || a.patientName || pat?.name || 'Paciente';
-    const profName = a.professional_name || a.professionalName || prof?.name || '—';
+    const profName = a.professional_name || a.professionalName || prof?.name || '-';
     return `
       <tr>
         <td>${escapeHtml(toDisplayDate(a.date))}</td>
@@ -111,7 +111,7 @@ async function buildPrintTable(type) {
           <img src="${NANI_DENT_LOGO_BASE64}" alt="Nani Dent" style="max-height:48px; object-fit:contain;">
           <div style="text-align:left;">
             <div style="font-size:1.3rem; font-weight:800; color:#008779; line-height:1.1;">NANI DENT</div>
-            <div style="font-size:0.75rem; color:#64748b;">Amor en cada sonrisa · Gestión Odontológica</div>
+            <div style="font-size:0.75rem; color:#64748b;">Amor en cada sonrisa . Gestión Odontológica</div>
           </div>
         </div>
         <h2>${title}</h2>

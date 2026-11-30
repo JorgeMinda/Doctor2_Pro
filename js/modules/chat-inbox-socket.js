@@ -1,4 +1,4 @@
-﻿/**
+/**
  * chat-inbox-socket.js - Socket.IO Client para Mensajería en Tiempo Real y Estado de IA
  */
 import { escapeHtml, showToast } from './chat-inbox-ui.js';
