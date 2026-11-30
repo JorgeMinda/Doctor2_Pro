@@ -1461,10 +1461,10 @@
   color: #ffffff;
 }
 
-.pill-reservado { background: #3b82f6; }
-.pill-confirmado { background: #10b981; }
-.pill-cancelado { background: #ef4444; }
-.pill-atendido { background: #6366f1; }
+.pill-reservado   { background: #3b82f6; }
+.pill-confirmado  { background: #6366f1; } /* fusionado con Atendido */
+.pill-cancelado   { background: #ef4444; }
+.pill-atendido    { background: #6366f1; }
 .pill-reprogramado { background: #f59e0b; }
 
 .apt-block-patient {
@@ -1546,8 +1546,9 @@
   flex-shrink: 0;
 }
 
+/* En curso → mismo color que En Atención (teal) */
 .pill-en-curso {
-  background: #f59e0b;
+  background: #14b8a6;
   animation: pill-blink 1.6s ease-in-out infinite;
 }
 
@@ -1558,9 +1559,15 @@
 
 .pill-ausente { background: #64748b; }
 
+/* Confirmado → mismo estilo que Atendido (purple) */
+.week-card-apt-block.status-confirmado {
+  border-left: 3px solid #6366f1;
+  background: rgba(99, 102, 241, 0.06);
+}
+
 .week-card-apt-block.status-en-curso {
-  border-left: 3px solid #f59e0b;
-  background: rgba(245, 158, 11, 0.09);
+  border-left: 3px solid #14b8a6;
+  background: rgba(20, 184, 166, 0.09);
 }
 
 .week-card-apt-block.status-en-atención {
