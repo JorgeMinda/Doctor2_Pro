@@ -255,13 +255,23 @@ window.addEventListener('app:professionals-loaded', () => {
   }
 });
 
+function syncEmergencyButtonsVisibility() {
+  const can = userCanEmergency();
+  document.querySelectorAll('#emergencyBtn, #agendaEmergencyBtn, .emergency-trigger-btn').forEach(btn => {
+    btn.style.display = can ? 'inline-flex' : 'none';
+  });
+}
+
 document.addEventListener('DOMContentLoaded', () => {
-  // Toggle button visibility by role
-  const btn = el('emergencyBtn');
-  if (btn) {
-    btn.style.display = userCanEmergency() ? 'inline-flex' : 'none';
-    btn.addEventListener('click', openEmergencyModal);
-  }
+  // Toggle button visibility by role & wire click on all emergency triggers
+  // Show/hide immediately (may be hidden if no role loaded yet)
+  syncEmergencyButtonsVisibility();
+  document.querySelectorAll('#emergencyBtn, #agendaEmergencyBtn, .emergency-trigger-btn').forEach(btn => {
+    if (!btn.dataset.hasEmergencyListener) {
+      btn.dataset.hasEmergencyListener = 'true';
+      btn.addEventListener('click', openEmergencyModal);
+    }
+  });
   el('closeEmergencyModal')?.addEventListener('click', closeEmergencyModal);
   el('cancelEmergencyModal')?.addEventListener('click', closeEmergencyModal);
   el('saveEmergencyBtn')?.addEventListener('click', saveEmergency);
@@ -273,11 +283,8 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 
-  // Re-evaluate visibility when session becomes available
-  window.addEventListener('app:authenticated', () => {
-    const b = el('emergencyBtn');
-    if (b) b.style.display = userCanEmergency() ? 'inline-flex' : 'none';
-  });
+  // Re-evaluate visibility when session becomes available (role loaded)
+  window.addEventListener('app:authenticated', syncEmergencyButtonsVisibility);
 });
 
 // expose

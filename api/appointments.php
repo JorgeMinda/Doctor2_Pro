@@ -65,7 +65,17 @@ if ($method === 'POST') {
     // Validación de rol para citas de emergencia (servidor)
     if ($isEmergency) {
         $userId = $_SESSION['user_id'] ?? null;
-        $user = $userId ? $db->findById('users', $userId) : null;
+        if (!$userId) {
+            http_response_code(401);
+            echo json_encode(['success' => false, 'error' => 'Sesión requerida']);
+            exit;
+        }
+        $user = $db->findById('users', $userId);
+        if (!$user) {
+            http_response_code(401);
+            echo json_encode(['success' => false, 'error' => 'Usuario no encontrado']);
+            exit;
+        }
         $role = strtolower($user['role'] ?? '');
         $allowed = in_array($role, ['admin', 'secretaria', 'secretario', 'recepcion', 'recepcionista'], true);
         if (!$allowed) {
