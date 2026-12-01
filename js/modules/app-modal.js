@@ -909,34 +909,10 @@ export async function saveAppointment() {
       }
     }
 
-    // Si está completando la consulta, registrar ingreso en tesorería
-    if (completingAppointmentId && cost > 0) {
-      try {
-        const apt = (state.appointments || []).find(a => a.id === completingAppointmentId);
-        const concept = apt?.reason || 'Consulta médica';
-        const receiptNumber = `REC-${Date.now()}`;
-        await apiFetch(api.treasury, {
-          method: 'POST',
-          body: JSON.stringify({
-            action: 'movement',
-            accountId: 'acc_cash_1',
-            amount: cost,
-            type: 'INCOME',
-            concept: concept,
-            category: 'Consulta',
-            personName: patientName,
-            identification: '',
-            paymentMethod: 'Efectivo',
-            receiptNumber: receiptNumber,
-            notes: observation || '',
-            registeredBy: state.user?.name || 'Dr. Jorge Valenzuela'
-          })
-        });
-      } catch (e) {
-        console.error('Error registrando ingreso en tesorería:', e);
-        // No falla si no se puede registrar - la cita se completó correctamente
-      }
-    }
+    // NOTA: El ingreso en tesorería al completar atención (estado -> Atendido)
+    // se maneja ATÓMICAMENTE en el backend (api/appointments.php) dentro de la misma
+    // transacción que actualiza la cita. El frontend NO debe llamarlo aparte para evitar
+    // duplicados y garantizar idempotencia (referenceId = appointment_id).
 
     const toastMsg = completingAppointmentId
       ? 'Consulta completada con éxito. Ingreso registrado en tesorería.'

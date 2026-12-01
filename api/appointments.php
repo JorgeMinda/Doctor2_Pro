@@ -160,41 +160,118 @@ if ($method === 'PATCH' || $method === 'PUT') {
         }
     }
 
-    // Check if new payments were added
-    if (isset($input['payments']) && is_array($input['payments'])) {
-        $oldPayments = $oldApt['payments'] ?? [];
-        $newPayments = $input['payments'];
+    $newStatus = $input['status'] ?? $oldApt['status'] ?? 'Reservado';
+    $isCompleting = strtolower($newStatus) === 'atendido' && strtolower($oldApt['status'] ?? '') !== 'atendido';
+    $cost = (float)($input['cost'] ?? $oldApt['cost'] ?? 0);
+    $observation = trim($input['observation'] ?? $oldApt['observation'] ?? '');
 
-        // If new payments count is greater, process treasury ledger entries for new payments
-        if (count($newPayments) > count($oldPayments)) {
-            $addedCount = count($newPayments) - count($oldPayments);
-            $recentPayments = array_slice($newPayments, -$addedCount);
-
-            foreach ($recentPayments as $p) {
-                $pAmount = (float)($p['amount'] ?? 0);
-                if ($pAmount > 0) {
-                    $pMethod = $p['method'] ?? 'Efectivo';
-                    $accountId = $db->resolveAccountIdByMethod($pMethod);
-                    $concept = "Cobro Turno #" . substr($id, -6) . " - " . ($oldApt['patient_name'] ?? 'Paciente') . " ($pMethod)";
-                    $db->recordTreasuryMovement(
-                        $accountId,
-                        $pAmount,
-                        'INCOME',
-                        $concept,
-                        $id,
-                        $oldApt['patient_id'] ?? null,
-                        ['paymentMethod' => $pMethod, 'note' => $p['note'] ?? '']
-                    );
-                }
-            }
+    // Validación de rol para marcar como "Atendido" / Completar atención
+    if ($isCompleting) {
+        $userId = $_SESSION['user_id'] ?? null;
+        if (!$userId) {
+            http_response_code(401);
+            echo json_encode(['success' => false, 'error' => 'Sesión requerida']);
+            exit;
+        }
+        $user = $db->findById('users', $userId);
+        if (!$user) {
+            http_response_code(401);
+            echo json_encode(['success' => false, 'error' => 'Usuario no encontrado']);
+            exit;
+        }
+        $role = strtolower($user['role'] ?? '');
+        $allowedCompleteRoles = ['admin', 'secretaria', 'secretario', 'recepcion', 'recepcionista', 'medico', 'odontologo'];
+        if (!in_array($role, $allowedCompleteRoles, true)) {
+            http_response_code(403);
+            echo json_encode(['success' => false, 'error' => 'No tenés permisos para completar atenciones']);
+            exit;
         }
     }
 
-    $updated = $db->update('appointments', $id, $input);
-    $db->logAudit('APPOINTMENT', $id, 'UPDATE', $oldApt, $input);
+    // Iniciar transacción para atomicidad: cita + tesorería (si corresponde)
+    $db->beginTransaction();
 
-    echo json_encode(['success' => true, 'appointment' => $updated]);
-    exit;
+    try {
+        // Check if new payments were added (pagos parciales/abonos)
+        if (isset($input['payments']) && is_array($input['payments'])) {
+            $oldPayments = $oldApt['payments'] ?? [];
+            $newPayments = $input['payments'];
+
+            // If new payments count is greater, process treasury ledger entries for new payments
+            if (count($newPayments) > count($oldPayments)) {
+                $addedCount = count($newPayments) - count($oldPayments);
+                $recentPayments = array_slice($newPayments, -$addedCount);
+
+                foreach ($recentPayments as $p) {
+                    $pAmount = (float)($p['amount'] ?? 0);
+                    if ($pAmount > 0) {
+                        $pMethod = $p['method'] ?? 'Efectivo';
+                        $accountId = $db->resolveAccountIdByMethod($pMethod);
+                        $concept = "Cobro Turno #" . substr($id, -6) . " - " . ($oldApt['patient_name'] ?? 'Paciente') . " ($pMethod)";
+                        $db->recordTreasuryMovement(
+                            $accountId,
+                            $pAmount,
+                            'INCOME',
+                            $concept,
+                            $id, // referenceId = appointment_id para idempotencia
+                            $oldApt['patient_id'] ?? null,
+                            ['paymentMethod' => $pMethod, 'note' => $p['note'] ?? '']
+                        );
+                    }
+                }
+            }
+        }
+
+        // Si se completa la atención (estado -> Atendido) y hay costo, registrar ingreso en tesorería
+        // Idempotencia: referenceId = appointment_id evita duplicados si se reabre y guarda
+        if ($isCompleting && $cost > 0) {
+            // Verificar si ya existe movimiento para este appointment_id (idempotencia)
+            $existingMovements = $db->getTreasuryMovements(200);
+            $alreadyRecorded = false;
+            foreach ($existingMovements as $mov) {
+                if (($mov['referenceId'] ?? '') === $id && ($mov['type'] ?? '') === 'INCOME') {
+                    $alreadyRecorded = true;
+                    break;
+                }
+            }
+
+            if (!$alreadyRecorded) {
+                $prof = $db->findById('professionals', $oldApt['professional_id'] ?? '');
+                $profName = $prof ? $prof['name'] : 'Profesional';
+                $method = 'Efectivo'; // Default, se puede extender con campo payment_method en la cita
+                $accountId = $db->resolveAccountIdByMethod($method);
+                $concept = "Atención completada: " . ($oldApt['reason'] ?? 'Consulta médica') . " - Dr. $profName";
+
+                $db->recordTreasuryMovement(
+                    $accountId,
+                    $cost,
+                    'INCOME',
+                    $concept,
+                    $id, // referenceId = appointment_id (clave idempotente)
+                    $oldApt['patient_id'] ?? null,
+                    [
+                        'paymentMethod' => $method,
+                        'category' => 'Consulta / Atención',
+                        'note' => $observation,
+                        'completedBy' => $user['name'] ?? 'Usuario'
+                    ]
+                );
+            }
+        }
+
+        $updated = $db->update('appointments', $id, $input);
+        $db->logAudit('APPOINTMENT', $id, 'UPDATE', $oldApt, $input);
+
+        $db->commit();
+
+        echo json_encode(['success' => true, 'appointment' => $updated]);
+        exit;
+    } catch (Exception $e) {
+        $db->rollBack();
+        http_response_code(500);
+        echo json_encode(['success' => false, 'error' => 'Error en transacción: ' . $e->getMessage()]);
+        exit;
+    }
 }
 
 if ($method === 'DELETE') {
