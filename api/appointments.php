@@ -77,7 +77,7 @@ if ($method === 'POST') {
             exit;
         }
         $role = strtolower($user['role'] ?? '');
-        $allowed = in_array($role, ['admin', 'secretaria', 'secretario', 'recepcion', 'recepcionista'], true);
+        $allowed = in_array($role, ['admin', 'secretaria', 'secretario', 'recepcion', 'recepcionista', 'medico', 'odontologo'], true);
         if (!$allowed) {
             http_response_code(403);
             echo json_encode(['success' => false, 'error' => 'No tenés permisos para crear citas de emergencia']);

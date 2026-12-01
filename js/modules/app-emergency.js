@@ -11,7 +11,7 @@ import { selectPatient, loadPatients } from './app-patients.js';
 let emDocTouched = false;
 let emModalOpen = false;
 
-const EMERGENCY_ROLES = new Set(['admin', 'secretaria', 'secretario', 'recepcion', 'recepcionista']);
+const EMERGENCY_ROLES = new Set(['admin', 'secretaria', 'secretario', 'recepcion', 'recepcionista', 'medico', 'odontologo']);
 
 function userCanEmergency() {
   const role = String(state.user?.role || '').toLowerCase();
@@ -67,6 +67,11 @@ function resolveReceivingDoctor() {
 
   const lcUser = String(user.license_code || '').trim();
   const emailUser = String(user.email || '').trim().toLowerCase();
+
+  // Si usuario no tiene license ni email, no hay coincidencia posible -> auto-asignar
+  if (!lcUser && !emailUser) {
+    return '';
+  }
 
   const matches = profs.filter(p => {
     const lcProf = String(p.license_code || '').trim();
