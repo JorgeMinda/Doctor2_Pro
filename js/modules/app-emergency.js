@@ -11,11 +11,9 @@ import { selectPatient, loadPatients } from './app-patients.js';
 let emDocTouched = false;
 let emModalOpen = false;
 
-const EMERGENCY_ROLES = new Set(['admin', 'secretaria', 'secretario', 'recepcion', 'recepcionista', 'medico', 'odontologo']);
-
 function userCanEmergency() {
-  const role = String(state.user?.role || '').toLowerCase();
-  return EMERGENCY_ROLES.has(role);
+  // Todos los roles autenticados pueden crear citas de emergencia.
+  return !!state.user;
 }
 
 function todayStr() {

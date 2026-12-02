@@ -743,6 +743,26 @@
           <label data-slot="label" class="radix-label" for="formCost">Costo de la consulta</label>
           <input type="number" id="formCost" class="radix-input" min="0" step="0.01" placeholder="0.00">
         </div>
+        <div class="radix-form-row" id="completionPaymentFields" style="display:none;">
+          <div class="radix-form-field">
+            <label data-slot="label" class="radix-label" for="formPaidAmount">Monto cobrado ahora</label>
+            <input type="number" id="formPaidAmount" class="radix-input" min="0" step="0.01" placeholder="0.00">
+          </div>
+          <div class="radix-form-field">
+            <label data-slot="label" class="radix-label" for="formPaymentMethod">Medio de pago</label>
+            <select id="formPaymentMethod" class="radix-input">
+              <option value="CASH">Efectivo</option>
+              <option value="TRANSFER_QR">Transferencia / QR / Tarjeta</option>
+            </select>
+          </div>
+        </div>
+        <div class="radix-form-field" id="completionReferenceField" style="display:none;">
+          <label data-slot="label" class="radix-label" for="formPaymentReference">Referencia / comprobante (obligatoria para transferencia)</label>
+          <input type="text" id="formPaymentReference" class="radix-input" placeholder="Ej: CBU/QR o N° de operación">
+        </div>
+        <div id="completionBalancePreview" style="display:none; margin-bottom:12px; padding:10px 12px; border-radius:8px; background:var(--bg-page); border:1px solid var(--border); font-size:0.86rem;">
+          <span class="muted">Saldo pendiente:</span> <strong id="completionBalanceAmount">$0.00</strong>
+        </div>
 
         <!-- Footer -->
         <div data-slot="dialog-footer" class="radix-dialog-footer" id="aptDialogFooter" data-mode="create">

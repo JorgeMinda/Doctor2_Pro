@@ -32,6 +32,7 @@ export const api = {
   suscripcion: 'api/suscripcion.php',
   galiciaNave: 'api/galicia-nave.php',
   treasury: 'api/treasury.php',
+  paymentPlans: 'api/payment-plans.php',
   blockedDays: 'api/blocked-days.php'
 };
 

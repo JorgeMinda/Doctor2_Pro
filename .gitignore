@@ -35,3 +35,6 @@ desktop.ini
 supabase/.temp/
 .temp/
 
+# Backups automáticos de data_store.json creados por la migración
+api/data_store.backup.*.json
+

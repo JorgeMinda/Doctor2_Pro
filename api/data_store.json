@@ -16,6 +16,67 @@
                 "density": "normal",
                 "sidebar": "auto"
             }
+        },
+        {
+            "id": "usr-secretaria-1",
+            "username": "secretaria",
+            "name": "Ana Secretaria",
+            "role": "secretaria",
+            "email": "secretaria@consultorios.pro",
+            "phone": "+593991111111",
+            "password": "$2y$12$7fngFhdpxMhLCAi6oLpPrOHsIuu3w97q.r9BHpakfAHLAyWX7KDQW",
+            "appearance": {
+                "theme": "light",
+                "fontSize": "normal",
+                "calendarView": "week"
+            },
+            "created_at": "2026-12-02 01:14:49"
+        },
+        {
+            "id": "usr-recepcion-1",
+            "username": "recepcion",
+            "name": "Recepción Consultorio",
+            "role": "recepcion",
+            "email": "recepcion@consultorios.pro",
+            "phone": "+593992222222",
+            "password": "$2y$12$cozu0OLNALopqs3YyOaOGOX43Ka2a4NREqsxdIpgAPTqPdTV57dgC",
+            "appearance": {
+                "theme": "light",
+                "fontSize": "normal",
+                "calendarView": "week"
+            },
+            "created_at": "2026-12-02 01:14:50"
+        },
+        {
+            "id": "usr-medico-1",
+            "username": "medico",
+            "name": "Dr. Juan Carlos Gómez",
+            "role": "medico",
+            "email": "juancarlos@consultorios.pro",
+            "phone": "+593991234567",
+            "license_code": "MSP-10293",
+            "password": "$2y$12$jY7HnYjr7lwOsrc5noJlKufqkKf4.Qaneodb2hf4c7Jf5nO9Q5rTK",
+            "appearance": {
+                "theme": "light",
+                "fontSize": "normal",
+                "calendarView": "week"
+            },
+            "created_at": "2026-12-02 01:14:50"
+        },
+        {
+            "id": "usr-odontologo-1",
+            "username": "odontologo",
+            "name": "Dr. Odontólogo Test",
+            "role": "odontologo",
+            "email": "odontologo@consultorios.pro",
+            "license_code": "OD-12345",
+            "password": "$2y$12$NZC6wm9GR1wh.we7ekoRguD5NkoAcLZDqkHPbTSLWnJxNO61.POca",
+            "appearance": {
+                "theme": "light",
+                "fontSize": "normal",
+                "calendarView": "week"
+            },
+            "created_at": "2026-12-02 01:14:50"
         }
     ],
     "professionals": [
@@ -341,20 +402,6 @@
             "type": "ASSET",
             "balance": 0,
             "currency": "ARS"
-        },
-        {
-            "id": "acc_mp_1",
-            "name": "Mercado Pago (QR \/ Cobros Digitales)",
-            "type": "ASSET",
-            "balance": 0,
-            "currency": "ARS"
-        },
-        {
-            "id": "acc_pos_1",
-            "name": "Terminal Tarjetas (Débito y Crédito)",
-            "type": "ASSET",
-            "balance": 0,
-            "currency": "ARS"
         }
     ],
     "treasury_movements": [
@@ -373,6 +420,46 @@
         }
     ],
     "audit_logs": [
+        {
+            "id": "aud_1aeec6308f0e429d",
+            "timestamp": "2026-12-02T01:14:50+00:00",
+            "userId": "usr-admin-1",
+            "userName": "Dr. Jorge Valenzuela",
+            "ip": "127.0.0.1",
+            "entity": "TREASURY",
+            "entityId": "accounts-migration-v2",
+            "action": "MIGRATION",
+            "diff": {
+                "old": null,
+                "new": {
+                    "newAccounts": [
+                        "acc_cash_1",
+                        "acc_bank_1"
+                    ],
+                    "balances": {
+                        "acc_cash_1": 15000,
+                        "acc_bank_1": 0
+                    },
+                    "removedAccounts": [
+                        "acc-cash",
+                        "acc_cash",
+                        "cash",
+                        "acc-bank",
+                        "acc_bank",
+                        "bank",
+                        "acc_mp_1",
+                        "acc-mp",
+                        "acc_mp",
+                        "acc_pos_1",
+                        "acc-pos",
+                        "acc_pos"
+                    ]
+                }
+            },
+            "meta": {
+                "source": "sql\/migrate_data.php"
+            }
+        },
         {
             "id": "aud_59f3a1435fd0506b",
             "timestamp": "2026-10-05T21:06:48+00:00",
@@ -25827,5 +25914,7 @@
             "notes": "",
             "closedBy": "Dr. Jorge Valenzuela"
         }
-    ]
+    ],
+    "payment_plans": [],
+    "payment_plan_payments": []
 }

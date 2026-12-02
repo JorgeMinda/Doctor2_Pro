@@ -9,6 +9,8 @@ import { checkIsTimeBlocked, describeBlock, showBlockedNotificationToast } from 
 
 let editingAppointmentId = null;
 let completingAppointmentId = null; // Para modo completar consulta
+let completionPaymentId = null; // Id estable por apertura del modal (anti doble clic)
+let appointmentSaving = false; // Evita envíos duplicados mientras se guarda
 
 const STATUS_OPTIONS = ['Reservado', 'Confirmado', 'Reprogramado', 'En curso', 'En Atención', 'Atendido', 'Ausente', 'Cancelado'];
 
@@ -36,6 +38,10 @@ export function openModal(opts = {}) {
 
   editingAppointmentId = opts.appointment ? opts.appointment.id : null;
   completingAppointmentId = opts.completing ? opts.appointment.id : null;
+  const paymentRandom = (typeof crypto !== 'undefined' && crypto.randomUUID)
+    ? crypto.randomUUID().replace(/-/g, '')
+    : `${Date.now()}${Math.random().toString(16).slice(2)}`;
+  completionPaymentId = opts.completing ? `pay_${paymentRandom}` : null;
 
   const formProf = el('formProfessional');
   const formDate = el('formDate');
@@ -58,16 +64,25 @@ export function openModal(opts = {}) {
   // Mostrar/ocultar campos de completación según el modo
   const completionFields = el('completionFields');
   const completionCostField = el('completionCostField');
+  const completionPaymentFields = el('completionPaymentFields');
+  const completionReferenceField = el('completionReferenceField');
+  const completionBalancePreview = el('completionBalancePreview');
   const slotsCard = el('slotsCardWrapper');
   if (completingAppointmentId) {
     if (completionFields) completionFields.style.display = 'flex';
     if (completionCostField) completionCostField.style.display = 'flex';
+    if (completionPaymentFields) completionPaymentFields.style.display = 'flex';
+    if (completionReferenceField) completionReferenceField.style.display = 'flex';
+    if (completionBalancePreview) completionBalancePreview.style.display = 'block';
     if (slotsCard) slotsCard.style.display = 'none';
     if (modalTitle) modalTitle.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-calendar-check text-primary"><path d="M8 2v4"></path><path d="M16 2v4"></path><rect width="18" height="18" x="3" y="4" rx="2"></rect><path d="M3 10h18"></path><path d="m9 16 2 2 4-4"></path></svg> <span>Completar atención</span>`;
     if (saveBtn) saveBtn.innerHTML = 'Completar atención';
   } else {
     if (completionFields) completionFields.style.display = 'none';
     if (completionCostField) completionCostField.style.display = 'none';
+    if (completionPaymentFields) completionPaymentFields.style.display = 'none';
+    if (completionReferenceField) completionReferenceField.style.display = 'none';
+    if (completionBalancePreview) completionBalancePreview.style.display = 'none';
     if (slotsCard) slotsCard.style.display = '';
   }
 
@@ -86,6 +101,43 @@ export function openModal(opts = {}) {
     if (formPhone) formPhone.value = a.patient_phone || '';
     if (formObs) formObs.value = a.observation || '';
     if (formCost) formCost.value = a.cost || '';
+
+    if (completingAppointmentId) {
+      const paidBefore = (Array.isArray(a.payments) ? a.payments : [])
+        .reduce((sum, p) => sum + (parseFloat(p.amount) || 0), 0);
+      const balance = Math.max(0, (parseFloat(a.cost) || 0) - paidBefore);
+      const paidInput = el('formPaidAmount');
+      const methodSelect = el('formPaymentMethod');
+      const referenceInput = el('formPaymentReference');
+      // No se precarga el monto: solo se registra un ingreso si el usuario
+      // escribe explícitamente lo que realmente cobró.
+      if (paidInput) paidInput.value = '';
+      if (methodSelect) methodSelect.value = 'CASH';
+      if (referenceInput) referenceInput.value = '';
+
+      const updateCompletionPreview = () => {
+        const cost = parseFloat(el('formCost')?.value) || 0;
+        const paid = parseFloat(el('formPaidAmount')?.value) || 0;
+        const remaining = Math.max(0, cost - paidBefore - paid);
+        const amountEl = el('completionBalanceAmount');
+        if (amountEl) {
+          amountEl.textContent = `$${remaining.toLocaleString('es-AR', { minimumFractionDigits: 2 })}`;
+          amountEl.style.color = remaining > 0.005 ? 'var(--danger)' : 'var(--success)';
+        }
+        const referenceField = el('completionReferenceField');
+        if (referenceField) {
+          referenceField.style.display = el('formPaymentMethod')?.value === 'TRANSFER_QR' ? 'flex' : 'none';
+        }
+      };
+
+      const costEl = el('formCost');
+      const paidEl = el('formPaidAmount');
+      const methodEl = el('formPaymentMethod');
+      if (costEl) costEl.oninput = updateCompletionPreview;
+      if (paidEl) paidEl.oninput = updateCompletionPreview;
+      if (methodEl) methodEl.onchange = updateCompletionPreview;
+      updateCompletionPreview();
+    }
 
     // Autocompletar email: primero el de la cita, o buscar en la ficha del paciente
     if (formEmail) {
@@ -261,6 +313,7 @@ export function closeModal() {
   }
   // Resetear completingAppointmentId al cerrar
   completingAppointmentId = null;
+  completionPaymentId = null;
 }
 
 /**
@@ -725,9 +778,19 @@ export async function saveAppointment() {
   const patientName = el('formPatient')?.value.trim();
   const patientPhone = el('formPhone')?.value.trim();
   const patientEmail = el('formEmail')?.value.trim();
-  // cost y observation eliminados del formulario - usar valores por defecto
-  const cost = 0;
-  const observation = '';
+
+  const existingApt = editingAppointmentId
+    ? (state.appointments || []).find(a => a.id === editingAppointmentId)
+    : null;
+
+  // En modo edición normal se preservan costo y observación existentes.
+  // En "Completar atención" se toman los valores ingresados en el modal.
+  const cost = completingAppointmentId
+    ? (parseFloat(el('formCost')?.value) || 0)
+    : (existingApt ? (parseFloat(existingApt.cost) || 0) : 0);
+  const observation = completingAppointmentId
+    ? (el('formObs')?.value.trim() || '')
+    : (existingApt?.observation || '');
 
   if (!patientName || !date || !time) {
     showToast('Por favor completá paciente, fecha y horario', 'warning');
@@ -856,6 +919,40 @@ export async function saveAppointment() {
     status = origApt ? (origApt.status || 'Reservado') : 'Reservado';
   }
 
+  let completionPayment = null;
+  if (completingAppointmentId) {
+    const paidNow = parseFloat(el('formPaidAmount')?.value) || 0;
+    const existingPayments = Array.isArray(existingApt?.payments) ? existingApt.payments : [];
+    const paidBefore = existingPayments.reduce((sum, p) => sum + (parseFloat(p.amount) || 0), 0);
+
+    if (paidNow > 0) {
+      const paymentMethod = el('formPaymentMethod')?.value || 'CASH';
+      const paymentReference = el('formPaymentReference')?.value.trim() || '';
+      if (paymentMethod === 'TRANSFER_QR' && !paymentReference) {
+        showToast('La referencia es obligatoria para pagos por transferencia / QR', 'warning');
+        return;
+      }
+      if (paidBefore + paidNow > cost + 0.005) {
+        showToast(`El monto cobrado supera el costo. Saldo pendiente: $${Math.max(0, cost - paidBefore).toLocaleString('es-AR')}`, 'warning');
+        return;
+      }
+      completionPayment = {
+        id: completionPaymentId || (() => {
+          const random = (typeof crypto !== 'undefined' && crypto.randomUUID)
+            ? crypto.randomUUID().replace(/-/g, '')
+            : `${Date.now()}${Math.random().toString(16).slice(2)}`;
+          return `pay_${random}`;
+        })(),
+        amount: paidNow,
+        method: paymentMethod,
+        reference: paymentReference,
+        note: observation,
+        date: new Date().toISOString().slice(0, 16).replace('T', ' '),
+        registeredBy: state.user?.name || ''
+      };
+    }
+  }
+
   const payload = {
     id: editingAppointmentId,
     patient_id: patientId,
@@ -871,22 +968,35 @@ export async function saveAppointment() {
     patient_email: patientEmail,
     cost,
     observation,
-    status
+    status,
+    ...(completingAppointmentId && completionPayment
+      ? {
+          payments: (existingApt?.payments || []).some(p => p.id === completionPayment.id)
+            ? existingApt.payments
+            : [...(existingApt?.payments || []), completionPayment]
+        }
+      : {})
   };
+
+  const saveButton = el('saveApt') || el('saveAppointment');
+  if (appointmentSaving) return; // doble clic: un solo envío
+  appointmentSaving = true;
+  if (saveButton) saveButton.disabled = true;
 
   try {
     const method = editingAppointmentId ? 'PATCH' : 'POST';
-    await apiFetch(api.appointments, {
+    const res = await apiFetch(api.appointments, {
       method,
       body: JSON.stringify(payload)
     });
+    const saved = res?.appointment || payload;
 
     if (editingAppointmentId && Array.isArray(state.appointments)) {
       const idx = state.appointments.findIndex(a => a.id === editingAppointmentId);
       if (idx !== -1) {
         state.appointments[idx] = {
           ...state.appointments[idx],
-          ...payload,
+          ...saved,
           status
         };
       }
@@ -915,7 +1025,11 @@ export async function saveAppointment() {
     // duplicados y garantizar idempotencia (referenceId = appointment_id).
 
     const toastMsg = completingAppointmentId
-      ? 'Consulta completada con éxito. Ingreso registrado en tesorería.'
+      ? (completionPayment
+        ? 'Atención completada. Pago registrado en tesorería.'
+        : (cost > 0
+          ? `Atención completada. Sin cobro registrado: saldo pendiente $${cost.toLocaleString('es-AR')}.`
+          : 'Atención completada sin costo registrado.'))
       : (isRescheduled
         ? 'Cita reprogramada con éxito'
         : (wasCancelled
@@ -936,6 +1050,9 @@ export async function saveAppointment() {
     }
   } catch (err) {
     showToast(err.message || 'Error al guardar el turno', 'error');
+  } finally {
+    appointmentSaving = false;
+    if (saveButton) saveButton.disabled = false;
   }
 }
 

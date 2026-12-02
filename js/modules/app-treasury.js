@@ -4,6 +4,7 @@
 import { state, api } from './app-state.js';
 import { el, apiFetch, showToast } from './app-utils.js';
 import { NANI_DENT_LOGO_BASE64, CLINIC_BRANDING } from './branding-assets.js';
+import { renderPaymentPlansTab, loadPaymentPlans, initPaymentPlansModule } from './app-payment-plans.js';
 
 let treasuryData = {
   accounts: [],
@@ -12,10 +13,26 @@ let treasuryData = {
   auditLogs: []
 };
 
-let activeTab = 'cuentas'; // 'cuentas' | 'cierres' | 'auditoria'
+let activeTab = 'cuentas'; // 'cuentas' | 'planes' | 'cierres' | 'auditoria'
 let filterType = 'ALL'; // 'ALL' | 'INCOME' | 'EXPENSE'
 let filterAccount = 'ALL';
 let filterSearch = '';
+
+// Todos los roles tienen las mismas capacidades. Solo se exige sesión iniciada.
+function canManageTreasury() {
+  return !!state.user;
+}
+
+function canViewAudit() {
+  return !!state.user;
+}
+
+function newIdempotencyKey(prefix) {
+  const random = (typeof crypto !== 'undefined' && crypto.randomUUID)
+    ? crypto.randomUUID().replace(/-/g, '')
+    : `${Date.now()}${Math.random().toString(16).slice(2)}`;
+  return `${prefix}:${random}`;
+}
 
 export async function loadTreasuryData() {
   try {
@@ -47,9 +64,12 @@ export function initTreasuryModule() {
   const container = el('treasuryView');
   if (!container) return;
 
+  initPaymentPlansModule();
+
   window.addEventListener('nav:changed', (e) => {
     if (e.detail?.view === 'treasury') {
       loadTreasuryData();
+      loadPaymentPlans();
     }
   });
 
@@ -80,15 +100,21 @@ export function renderTreasuryView() {
         </div>
         <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
           <button class="ghost" id="refreshTreasuryBtn" title="Actualizar datos"><i class="fas fa-rotate"></i> Actualizar</button>
-          <button class="primary btn-income-action" id="openIncomeModalBtn">
-            <i class="fas fa-circle-plus"></i> Registrar Ingreso
-          </button>
-          <button class="primary btn-expense-action" id="openExpenseModalBtn">
-            <i class="fas fa-circle-minus"></i> Registrar Egreso
-          </button>
-          <button class="primary" id="openCashClosureModalBtn" style="background:var(--primary); box-shadow:0 4px 14px rgba(37,99,235,0.25);">
-            <i class="fas fa-lock"></i> Arqueo / Cierre de Caja
-          </button>
+          ${canManageTreasury() ? `
+            <button class="primary btn-income-action" id="openIncomeModalBtn">
+              <i class="fas fa-circle-plus"></i> Registrar Ingreso
+            </button>
+            <button class="primary btn-expense-action" id="openExpenseModalBtn">
+              <i class="fas fa-circle-minus"></i> Registrar Egreso
+            </button>
+            <button class="primary" id="openCashClosureModalBtn" style="background:var(--primary); box-shadow:0 4px 14px rgba(37,99,235,0.25);">
+              <i class="fas fa-lock"></i> Arqueo / Cierre de Caja
+            </button>
+          ` : `
+            <span class="muted" style="font-size:0.8rem; background:var(--bg-page); border:1px solid var(--border); padding:7px 10px; border-radius:8px;">
+              <i class="fas fa-eye"></i> Modo consulta: los cobros se registran desde el turno
+            </span>
+          `}
         </div>
       </div>
 
@@ -151,12 +177,17 @@ export function renderTreasuryView() {
         <button class="ghost tab-tr-btn ${activeTab === 'cuentas' ? 'active' : ''}" data-tab="cuentas" style="border-radius:8px 8px 0 0; padding:10px 16px; font-weight:600;">
           <i class="fas fa-list-check"></i> Libro Mayor de Movimientos & Comprobantes
         </button>
+        <button class="ghost tab-tr-btn ${activeTab === 'planes' ? 'active' : ''}" data-tab="planes" style="border-radius:8px 8px 0 0; padding:10px 16px; font-weight:600;">
+          <i class="fas fa-calendar-check"></i> Plan de Pagos
+        </button>
         <button class="ghost tab-tr-btn ${activeTab === 'cierres' ? 'active' : ''}" data-tab="cierres" style="border-radius:8px 8px 0 0; padding:10px 16px; font-weight:600;">
           <i class="fas fa-file-invoice-dollar"></i> Historial de Cierres / Arqueos
         </button>
-        <button class="ghost tab-tr-btn ${activeTab === 'auditoria' ? 'active' : ''}" data-tab="auditoria" style="border-radius:8px 8px 0 0; padding:10px 16px; font-weight:600;">
-          <i class="fas fa-shield-halved"></i> Pista de Auditoría (Audit Trail)
-        </button>
+        ${canViewAudit() ? `
+          <button class="ghost tab-tr-btn ${activeTab === 'auditoria' ? 'active' : ''}" data-tab="auditoria" style="border-radius:8px 8px 0 0; padding:10px 16px; font-weight:600;">
+            <i class="fas fa-shield-halved"></i> Pista de Auditoría (Audit Trail)
+          </button>
+        ` : ''}
       </div>
 
       <!-- Contenido de Pestaña -->
@@ -172,11 +203,14 @@ export function renderTreasuryView() {
 function renderTabBody() {
   if (activeTab === 'cuentas') {
     return renderMovementsTab();
+  } else if (activeTab === 'planes') {
+    return renderPaymentPlansTab();
   } else if (activeTab === 'cierres') {
     return renderClosuresTab();
-  } else if (activeTab === 'auditoria') {
+  } else if (activeTab === 'auditoria' && canViewAudit()) {
     return `<div id="auditTabPlaceholder"><div style="text-align:center; padding:30px;"><i class="fas fa-spinner fa-spin fa-2x"></i><p>Cargando registros inmutables de auditoría...</p></div></div>`;
   }
+  return renderMovementsTab();
 }
 
 function renderMovementsTab() {
@@ -407,7 +441,8 @@ function setupTreasuryEvents() {
 
   container.querySelector('#refreshTreasuryBtn')?.addEventListener('click', () => {
     loadTreasuryData();
-    if (activeTab === 'auditoria') loadAuditLogs();
+    if (activeTab === 'auditoria' && canViewAudit()) loadAuditLogs();
+    if (activeTab === 'planes') loadPaymentPlans();
     showToast('Tesorería actualizada', 'info');
   });
 
@@ -415,8 +450,11 @@ function setupTreasuryEvents() {
     btn.addEventListener('click', (e) => {
       activeTab = e.currentTarget.dataset.tab;
       renderTreasuryView();
-      if (activeTab === 'auditoria') {
+      if (activeTab === 'auditoria' && canViewAudit()) {
         loadAuditLogs();
+      }
+      if (activeTab === 'planes') {
+        loadPaymentPlans();
       }
     });
   });
@@ -488,6 +526,7 @@ function openIncomeModal() {
   }
 
   const defaultReceipt = 'REC-' + new Date().toISOString().slice(0,10).replace(/-/g,'') + '-' + Math.floor(1000 + Math.random() * 9000);
+  const idempotencyKey = newIdempotencyKey('manual:INCOME');
   const patientsList = state.patients || [];
 
   modal.innerHTML = `
@@ -502,10 +541,8 @@ function openIncomeModal() {
 
       <div class="grid-2" style="gap:12px; margin-bottom:12px;">
         <div class="field">
-          <span>Cuenta / Caja Destino *</span>
-          <select id="incAccount">
-            ${treasuryData.accounts.map(a => `<option value="${a.id}">${a.name}</option>`).join('')}
-          </select>
+          <span>Cuenta / Caja Destino (automática)</span>
+          <input type="text" id="incAccountInfo" value="Según medio de pago: Efectivo → Caja / Transferencia-QR → Banco" disabled style="font-size:0.82rem;">
         </div>
         <div class="field">
           <span>Monto a Cobrar ($) *</span>
@@ -517,11 +554,8 @@ function openIncomeModal() {
         <div class="field">
           <span>Medio de Pago *</span>
           <select id="incPaymentMethod">
-            <option value="Efectivo">Efectivo</option>
-            <option value="Transferencia Bancaria">Transferencia Bancaria</option>
-            <option value="Tarjeta de Débito">Tarjeta de Débito</option>
-            <option value="Tarjeta de Crédito">Tarjeta de Crédito</option>
-            <option value="Mercado Pago / QR">Mercado Pago / QR</option>
+            <option value="CASH">Efectivo</option>
+            <option value="TRANSFER_QR">Transferencia / QR / Tarjeta</option>
           </select>
         </div>
         <div class="field">
@@ -595,7 +629,6 @@ function openIncomeModal() {
   modal.querySelector('#saveIncomeBtn')?.addEventListener('click', async () => {
     const amount = parseFloat(modal.querySelector('#incAmount')?.value);
     const concept = modal.querySelector('#incConcept')?.value.trim();
-    const accountId = modal.querySelector('#incAccount')?.value;
     const paymentMethod = modal.querySelector('#incPaymentMethod')?.value;
     const category = modal.querySelector('#incCategory')?.value;
     const personName = modal.querySelector('#incPerson')?.value.trim() || 'Paciente / Consumidor Final';
@@ -613,7 +646,6 @@ function openIncomeModal() {
         method: 'POST',
         body: JSON.stringify({
           action: 'movement',
-          accountId,
           amount,
           type: 'INCOME',
           concept,
@@ -623,7 +655,9 @@ function openIncomeModal() {
           paymentMethod,
           receiptNumber,
           notes,
-          registeredBy: state.user?.name || 'Dr. Jorge Valenzuela'
+          // La cuenta contable la resuelve el servidor según paymentMethod.
+          referenceId: idempotencyKey,
+          registeredBy: state.user?.name || 'Usuario'
         })
       });
 
@@ -656,6 +690,7 @@ function openExpenseModal() {
   }
 
   const defaultReceipt = 'EGR-' + new Date().toISOString().slice(0,10).replace(/-/g,'') + '-' + Math.floor(1000 + Math.random() * 9000);
+  const idempotencyKey = newIdempotencyKey('manual:EXPENSE');
 
   modal.innerHTML = `
     <div class="modal-body" style="max-width:560px;">
@@ -669,10 +704,8 @@ function openExpenseModal() {
 
       <div class="grid-2" style="gap:12px; margin-bottom:12px;">
         <div class="field">
-          <span>Cuenta / Caja Origen *</span>
-          <select id="expAccount">
-            ${treasuryData.accounts.map(a => `<option value="${a.id}">${a.name}</option>`).join('')}
-          </select>
+          <span>Cuenta / Caja Origen (automática)</span>
+          <input type="text" id="expAccountInfo" value="Según medio de pago: Efectivo → Caja / Transferencia → Banco" disabled style="font-size:0.82rem;">
         </div>
         <div class="field">
           <span>Monto a Pagar ($) *</span>
@@ -684,10 +717,8 @@ function openExpenseModal() {
         <div class="field">
           <span>Medio de Pago *</span>
           <select id="expPaymentMethod">
-            <option value="Efectivo">Efectivo</option>
-            <option value="Transferencia Bancaria">Transferencia Bancaria</option>
-            <option value="Tarjeta de Débito">Tarjeta de Débito</option>
-            <option value="Cheque">Cheque</option>
+            <option value="CASH">Efectivo</option>
+            <option value="TRANSFER_QR">Transferencia / Cheque / Tarjeta</option>
           </select>
         </div>
         <div class="field">
@@ -750,7 +781,6 @@ function openExpenseModal() {
   modal.querySelector('#saveExpenseBtn')?.addEventListener('click', async () => {
     const amount = parseFloat(modal.querySelector('#expAmount')?.value);
     const concept = modal.querySelector('#expConcept')?.value.trim();
-    const accountId = modal.querySelector('#expAccount')?.value;
     const paymentMethod = modal.querySelector('#expPaymentMethod')?.value;
     const category = modal.querySelector('#expCategory')?.value;
     const personName = modal.querySelector('#expPerson')?.value.trim() || 'Proveedor / Tercero';
@@ -768,7 +798,6 @@ function openExpenseModal() {
         method: 'POST',
         body: JSON.stringify({
           action: 'movement',
-          accountId,
           amount,
           type: 'EXPENSE',
           concept,
@@ -778,7 +807,8 @@ function openExpenseModal() {
           paymentMethod,
           receiptNumber,
           notes,
-          registeredBy: state.user?.name || 'Dr. Jorge Valenzuela'
+          referenceId: idempotencyKey,
+          registeredBy: state.user?.name || 'Usuario'
         })
       });
 

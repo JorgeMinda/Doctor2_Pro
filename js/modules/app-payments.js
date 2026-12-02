@@ -45,15 +45,16 @@ export function openAppointmentDetail(apt) {
               <label class="field">
                 <span>Forma de Pago</span>
                 <select id="newPaymentMethod">
-                  <option value="Efectivo">Efectivo</option>
-                  <option value="Transferencia">Transferencia</option>
-                  <option value="Tarjeta de Débito">Débito</option>
-                  <option value="Tarjeta de Crédito">Crédito</option>
-                  <option value="Mercado Pago / QR">Mercado Pago / QR</option>
+                  <option value="CASH">Efectivo</option>
+                  <option value="TRANSFER_QR">Transferencia / QR / Tarjeta</option>
                 </select>
               </label>
               <label class="field" style="grid-column:1/-1;">
-                <span>Nota o Comprobante (opcional)</span>
+                <span>Referencia / Comprobante (obligatoria para transferencia)</span>
+                <input type="text" id="newPaymentReference" placeholder="Ej: CBU/QR o N° de operación">
+              </label>
+              <label class="field" style="grid-column:1/-1;">
+                <span>Nota (opcional)</span>
                 <input type="text" id="newPaymentNote" placeholder="Ej: Pago de consulta o seña">
               </label>
             </div>
@@ -88,7 +89,16 @@ function setupModalEventListeners() {
   if (addPaymentBtn) addPaymentBtn.onclick = addPayment;
   if (modal) {
     modal.onclick = (e) => {
-      if (e.target === modal) closeAppointmentDetail();
+      if (e.target === modal) {
+        closeAppointmentDetail();
+        return;
+      }
+      const deleteBtn = e.target.closest?.('.delete-payment-btn');
+      if (deleteBtn) {
+        e.preventDefault();
+        e.stopPropagation();
+        deletePayment(deleteBtn.dataset.paymentId);
+      }
     };
   }
 }
@@ -171,6 +181,7 @@ function renderPayments(apt) {
         appointmentTime: pApt.time,
         isCurrentApt: pApt.id === apt.id
       });
+
     });
   });
   
@@ -204,15 +215,32 @@ function renderPayments(apt) {
       <div style="display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; background: var(--bg-page); border-radius: 8px; margin-bottom: 6px;">
         <div>
           <strong style="color: var(--success);">+$${parseFloat(p.amount).toLocaleString('es-AR')}</strong>
-          <span class="muted" style="font-size: 12px; margin-left: 8px;">${p.method || 'Efectivo'}</span>
+          <span class="muted" style="font-size: 12px; margin-left: 8px;">${p.method === 'CASH' ? 'Efectivo' : p.method === 'TRANSFER_QR' ? 'Transferencia / QR' : (p.method || 'Efectivo')}</span>
+          ${p.reference ? `<span class="muted" style="font-size: 12px; margin-left: 8px;">Ref: ${p.reference}</span>` : ''}
           ${p.note ? `<br><small class="muted">${p.note}</small>` : ''}
         </div>
         <div style="text-align: right;">
           <small class="muted">${p.date || ''}</small>
-          ${p.isCurrentApt ? `<button class="ghost delete-payment-btn" data-idx="${idx}" style="color:var(--danger); padding:2px 6px; margin-left:8px;" title="Eliminar"><i class="fas fa-trash"></i></button>` : ''}
+          ${p.isCurrentApt && p.id ? `<button class="ghost delete-payment-btn" data-payment-id="${p.id}" style="color:var(--danger); padding:2px 6px; margin-left:8px;" title="Eliminar pago (genera contra-asiento)"><i class="fas fa-trash"></i></button>` : ''}
         </div>
       </div>
     `).join('');
+  }
+}
+
+function newPaymentId() {
+  const random = (typeof crypto !== 'undefined' && crypto.randomUUID)
+    ? crypto.randomUUID().replace(/-/g, '')
+    : `${Date.now()}${Math.random().toString(16).slice(2)}`;
+  return `pay_${random}`;
+}
+
+function syncAppointment(updated) {
+  if (!updated) return;
+  const idx = (state.appointments || []).findIndex(a => a.id === updated.id);
+  if (idx !== -1) state.appointments[idx] = { ...state.appointments[idx], ...updated };
+  if (currentAppointment && currentAppointment.id === updated.id) {
+    currentAppointment = { ...currentAppointment, ...updated };
   }
 }
 
@@ -220,39 +248,96 @@ async function addPayment() {
   if (!currentAppointment) return;
   const amountInput = el('newPaymentAmount');
   const methodSelect = el('newPaymentMethod');
+  const referenceInput = el('newPaymentReference');
   const noteInput = el('newPaymentNote');
-  
+
   const amount = parseFloat(amountInput.value);
+  const method = methodSelect.value;
+  const reference = referenceInput.value.trim();
+
   if (!amount || amount <= 0) {
     showToast('Ingresá un monto válido', 'warning');
     return;
   }
-  
+  if (method === 'TRANSFER_QR' && !reference) {
+    showToast('La referencia es obligatoria para transferencia / QR', 'warning');
+    return;
+  }
+
+  const cost = parseFloat(currentAppointment.cost) || 0;
+  const alreadyPaid = (currentAppointment.payments || []).reduce((sum, p) => sum + (parseFloat(p.amount) || 0), 0);
+  if (alreadyPaid + amount > cost + 0.005) {
+    showToast(`El pago supera el saldo pendiente (${(cost - alreadyPaid).toLocaleString('es-AR')})`, 'warning');
+    return;
+  }
+
   const newPayment = {
-    amount: amount,
-    method: methodSelect.value,
+    id: newPaymentId(),
+    amount,
+    method,
+    reference,
     note: noteInput.value.trim(),
-    date: new Date().toLocaleDateString('es-AR') + ' ' + new Date().toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' })
+    date: new Date().toISOString().slice(0, 16).replace('T', ' '),
+    registeredBy: state.user?.name || ''
   };
-  
-  const payments = currentAppointment.payments || [];
-  payments.push(newPayment);
+
+  const payments = [...(currentAppointment.payments || []), newPayment];
   currentAppointment.payments = payments;
-  
+
+  const button = el('addPaymentBtn');
+  if (button) button.disabled = true;
+
   try {
-    await apiFetch(api.appointments || 'api/appointments.php', {
+    const res = await apiFetch(api.appointments || 'api/appointments.php', {
       method: 'PATCH',
       body: JSON.stringify({
         id: currentAppointment.id,
-        payments: payments
+        payments
       })
     });
-    showToast('Pago registrado correctamente', 'success');
+    syncAppointment(res.appointment);
+    showToast(res.payment_state
+      ? `Pago registrado. Saldo pendiente: $${Number(res.payment_state.balance || 0).toLocaleString('es-AR')}`
+      : 'Pago registrado correctamente', 'success');
     renderPayments(currentAppointment);
     amountInput.value = '';
+    referenceInput.value = '';
     noteInput.value = '';
+    if (typeof window.loadTreasuryData === 'function') window.loadTreasuryData();
   } catch (err) {
-    showToast('Error al registrar pago', 'error');
+    currentAppointment.payments = (currentAppointment.payments || []).filter(p => p.id !== newPayment.id);
+    showToast(err.message || 'Error al registrar pago', 'error');
+  } finally {
+    if (button) button.disabled = false;
+  }
+}
+
+async function deletePayment(paymentId) {
+  if (!currentAppointment || !paymentId) return;
+  const payment = (currentAppointment.payments || []).find(p => p.id === paymentId);
+  if (!payment) {
+    showToast('No se encontró el pago seleccionado', 'warning');
+    return;
+  }
+  if (!confirm(`¿Eliminar el pago de $${Number(payment.amount).toLocaleString('es-AR')}? Se generará un contra-asiento en tesorería y el movimiento original no se borra.`)) {
+    return;
+  }
+
+  const payments = (currentAppointment.payments || []).filter(p => p.id !== paymentId);
+  try {
+    const res = await apiFetch(api.appointments || 'api/appointments.php', {
+      method: 'PATCH',
+      body: JSON.stringify({
+        id: currentAppointment.id,
+        payments
+      })
+    });
+    syncAppointment(res.appointment);
+    showToast('Pago eliminado. Contra-asiento registrado en tesorería.', 'success');
+    renderPayments(currentAppointment);
+    if (typeof window.loadTreasuryData === 'function') window.loadTreasuryData();
+  } catch (err) {
+    showToast(err.message || 'Error al eliminar el pago', 'error');
   }
 }
 

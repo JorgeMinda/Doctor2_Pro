@@ -20,7 +20,108 @@ if (isset($_SERVER['REQUEST_METHOD']) && $_SERVER['REQUEST_METHOD'] === 'OPTIONS
     exit;
 }
 
+/**
+ * ==========================================================
+ * HELPERS CONTABLES COMPARTIDOS (JSON y MySQL)
+ * ==========================================================
+ */
+
+/**
+ * Normaliza cualquier medio de pago legado al contrato CASH | TRANSFER_QR.
+ * Devuelve null si el medio no es reconocible (el endpoint debe rechazarlo).
+ */
+function normalizePaymentMethod($method) {
+    $raw = trim((string)$method);
+    if ($raw === '') return 'CASH';
+    $m = strtoupper($raw);
+
+    if (in_array($m, ['CASH', 'EFECTIVO', 'CONTADO'], true)) return 'CASH';
+    if (in_array($m, [
+        'TRANSFER_QR', 'TRANSFERENCIA', 'TRANSFERENCIA BANCARIA', 'TRANSFER',
+        'QR', 'MERCADO PAGO', 'MERCADO PAGO / QR', 'TARJETA',
+        'TARJETA DE DEBITO', 'TARJETA DE DÉBITO', 'TARJETA DE CREDITO',
+        'TARJETA DE CRÉDITO', 'DEBITO', 'DÉBITO', 'CREDITO', 'CRÉDITO', 'POS',
+        'CHEQUE', 'TRANSFERENCIA / QR'
+    ], true)) return 'TRANSFER_QR';
+
+    if (str_contains($m, 'EFECTIVO') || str_contains($m, 'CASH')) return 'CASH';
+    if (str_contains($m, 'TRANSF') || str_contains($m, 'BANCO') || str_contains($m, 'CBU')
+        || str_contains($m, 'QR') || str_contains($m, 'MERCADO') || str_contains($m, 'TARJETA')
+        || str_contains($m, 'DEBITO') || str_contains($m, 'DÉBITO')
+        || str_contains($m, 'CREDITO') || str_contains($m, 'CRÉDITO') || str_contains($m, 'POS')) {
+        return 'TRANSFER_QR';
+    }
+    return null;
+}
+
+function paymentMethodLabel($canonical) {
+    return $canonical === 'TRANSFER_QR' ? 'Transferencia / QR' : 'Efectivo';
+}
+
+/**
+ * Mapea CASH -> acc_cash_1 y TRANSFER_QR -> acc_bank_1.
+ * No confía en accountId enviado por el cliente.
+ */
+function resolveTreasuryAccountId($method) {
+    $canonical = normalizePaymentMethod($method);
+    if ($canonical === 'CASH') return 'acc_cash_1';
+    if ($canonical === 'TRANSFER_QR') return 'acc_bank_1';
+    return null;
+}
+
+/**
+ * Calcula el estado de pago en el servidor con redondeo a 2 decimales.
+ * PAID: saldo 0. PARTIAL: pagó algo pero queda saldo. PENDING: no pagó.
+ */
+function computePaymentState($cost, $paidAmount) {
+    $cost = round((float)$cost, 2);
+    $paid = round((float)$paidAmount, 2);
+    if ($paid < 0) $paid = 0;
+    $balance = round(max(0, $cost - $paid), 2);
+
+    if ($cost <= 0 || $paid >= round($cost - 0.005, 2)) {
+        $status = 'PAID';
+    } elseif ($paid > 0) {
+        $status = 'PARTIAL';
+    } else {
+        $status = 'PENDING';
+    }
+
+    return [
+        'status' => $status,
+        'cost' => $cost,
+        'paid' => $paid,
+        'balance' => $balance
+    ];
+}
+
+function treasuryRef($movement) {
+    return (string)($movement['referenceId'] ?? $movement['reference_id'] ?? '');
+}
+
+function treasuryAccountId($movement) {
+    return (string)($movement['accountId'] ?? $movement['account_id'] ?? '');
+}
+
+function treasuryAmount($movement) {
+    return round((float)($movement['amount'] ?? 0), 2);
+}
+
+function treasuryType($movement) {
+    return strtoupper((string)($movement['type'] ?? ''));
+}
+
+function treasuryMeta($movement) {
+    $meta = $movement['meta'] ?? [];
+    if (is_string($meta)) {
+        $decoded = json_decode($meta, true);
+        $meta = is_array($decoded) ? $decoded : [];
+    }
+    return is_array($meta) ? $meta : [];
+}
+
 class TransactSafeDatabase {
+    private $lockHeld = false;
     private $filePath;
     private $lockPath;
     private $data = [];
@@ -28,19 +129,25 @@ class TransactSafeDatabase {
     private $inTransaction = false;
     private $snapshotData = null;
 
-    public function __construct() {
-        $this->filePath = __DIR__ . '/data_store.json';
-        $this->lockPath = __DIR__ . '/data_store.lock';
+    public function __construct($filePath = null, $lockPath = null) {
+        $this->filePath = $filePath ?: (__DIR__ . '/data_store.json');
+        $this->lockPath = $lockPath ?: (__DIR__ . '/data_store.lock');
         $this->load();
+    }
+
+    public function getFilePath() {
+        return $this->filePath;
     }
 
     private function acquireLock($exclusive = true) {
         if ($this->lockHandle === null) {
             $this->lockHandle = fopen($this->lockPath, 'c+');
+            $this->lockHeld = false;
         }
-        if ($this->lockHandle) {
+        if ($this->lockHandle && !$this->lockHeld) {
             $mode = $exclusive ? LOCK_EX : LOCK_SH;
             flock($this->lockHandle, $mode);
+            $this->lockHeld = true;
         }
     }
 
@@ -49,10 +156,15 @@ class TransactSafeDatabase {
             flock($this->lockHandle, LOCK_UN);
             fclose($this->lockHandle);
             $this->lockHandle = null;
+            $this->lockHeld = false;
         }
     }
 
     public function beginTransaction() {
+        // Re-entrant: no anidar locks ni snapshots
+        if ($this->inTransaction) {
+            return true;
+        }
         $this->acquireLock(true);
         $this->inTransaction = true;
         // Reload fresh data from disk under exclusive lock
@@ -95,6 +207,11 @@ class TransactSafeDatabase {
     }
 
     private function load() {
+        // Dentro de una transacción usamos el snapshot en memoria para no
+        // degradar el lock exclusivo ni recargar datos a mitad de la operación.
+        if ($this->inTransaction) {
+            return;
+        }
         $this->acquireLock(false);
         $this->loadFromDisk();
         $this->releaseLock();
@@ -111,7 +228,9 @@ class TransactSafeDatabase {
 
     private function saveToDisk() {
         $json = json_encode($this->data, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE);
-        $tmpFile = __DIR__ . '/data_store_' . uniqid('', true) . '.tmp';
+        // El archivo temporal se crea junto al destino para que el rename/copy
+        // sea atómico incluso cuando se usa una ruta alternativa (tests).
+        $tmpFile = dirname($this->filePath) . '/data_store_' . uniqid('', true) . '.tmp';
         file_put_contents($tmpFile, $json);
         if (file_exists($tmpFile)) {
             // Atomic rename/replace
@@ -134,6 +253,9 @@ class TransactSafeDatabase {
     }
 
     public function getCollection($name) {
+        if ($this->inTransaction) {
+            return $this->data[$name] ?? [];
+        }
         $this->load();
         return $this->data[$name] ?? [];
     }
@@ -283,7 +405,7 @@ class TransactSafeDatabase {
      * ==========================================
      */
     public function recordTreasuryMovement($accountId, $amount, $type, $concept, $referenceId = null, $patientId = null, $meta = []) {
-        $amount = (float)$amount;
+        $amount = round((float)$amount, 2);
         if ($amount <= 0) return false;
 
         $autoTx = !$this->inTransaction;
@@ -292,19 +414,18 @@ class TransactSafeDatabase {
         $accounts = &$this->data['treasury_accounts'];
         $targetAccount = null;
         foreach ($accounts as &$acc) {
-            if ($acc['id'] === $accountId) {
+            if (($acc['id'] ?? '') === $accountId) {
                 $targetAccount = &$acc;
                 break;
             }
         }
 
         if (!$targetAccount) {
-            // Default to cash if account not found
-            $targetAccount = &$accounts[0];
-            $accountId = $targetAccount['id'];
+            if ($autoTx) $this->rollBack();
+            throw new InvalidArgumentException('Cuenta de tesorería no válida: ' . $accountId);
         }
 
-        $type = strtoupper($type); // 'INCOME' | 'EXPENSE'
+        $type = strtoupper($type); // 'INCOME' | 'EXPENSE' | 'REFUND'
         if ($type === 'INCOME') {
             $targetAccount['balance'] = (float)($targetAccount['balance'] ?? 0) + $amount;
         } else {
@@ -367,7 +488,10 @@ class TransactSafeDatabase {
     }
 
     public function recordCashClosure($accountId, $countedAmount, $notes = '', $closedBy = null) {
-        $countedAmount = (float)$countedAmount;
+        $countedAmount = round((float)$countedAmount, 2);
+        if ($countedAmount < 0) {
+            throw new InvalidArgumentException('El monto contado no puede ser negativo');
+        }
         $autoTx = !$this->inTransaction;
         if ($autoTx) $this->beginTransaction();
 
@@ -381,11 +505,12 @@ class TransactSafeDatabase {
         }
 
         if (!$targetAccount) {
-            $targetAccount = &$accounts[0];
-            $accountId = $targetAccount['id'];
+            if ($autoTx) $this->rollBack();
+            throw new InvalidArgumentException('Cuenta de tesorería no válida: ' . $accountId);
         }
 
-        $expectedBalance = (float)($targetAccount['balance'] ?? 0);
+        $countedAmount = round($countedAmount, 2);
+        $expectedBalance = round((float)($targetAccount['balance'] ?? 0), 2);
         $difference = round($countedAmount - $expectedBalance, 2);
 
         $status = 'CUADRADO';
@@ -434,20 +559,49 @@ class TransactSafeDatabase {
     }
 
     /**
+     * Registra un movimiento de tesorería de forma idempotente por referenceId.
+     * Devuelve ['movement' => [...], 'created' => bool].
+     * Bajo flock el chequeo + inserción ocurre dentro del lock exclusivo.
+     */
+    public function recordTreasuryMovementIdempotent($accountId, $amount, $type, $concept, $referenceId = null, $patientId = null, $meta = []) {
+        $autoTx = !$this->inTransaction;
+        if ($autoTx) $this->beginTransaction();
+
+        try {
+            if (!empty($referenceId)) {
+                $existing = $this->findTreasuryMovementByReference($referenceId);
+                if ($existing) {
+                    if ($autoTx) $this->commit();
+                    return ['movement' => $existing, 'created' => false];
+                }
+            }
+            $movement = $this->recordTreasuryMovement($accountId, $amount, $type, $concept, $referenceId, $patientId, $meta);
+            if ($autoTx) $this->commit();
+            return ['movement' => $movement, 'created' => true];
+        } catch (Throwable $e) {
+            if ($autoTx) $this->rollBack();
+            throw $e;
+        }
+    }
+
+    public function findTreasuryMovementByReference($referenceId) {
+        if ($referenceId === null || $referenceId === '') return null;
+        if (!$this->inTransaction) {
+            $this->load();
+        }
+        foreach (($this->data['treasury_movements'] ?? []) as $mov) {
+            if (treasuryRef($mov) === (string)$referenceId) {
+                return $mov;
+            }
+        }
+        return null;
+    }
+
+    /**
      * Map payment method string to treasury account ID
      */
     public function resolveAccountIdByMethod($methodName) {
-        $method = strtolower($methodName ?? '');
-        if (str_contains($method, 'transf') || str_contains($method, 'banco') || str_contains($method, 'cbu')) {
-            return 'acc_bank_1';
-        }
-        if (str_contains($method, 'mercado') || str_contains($method, 'mp') || str_contains($method, 'qr')) {
-            return 'acc_mp_1';
-        }
-        if (str_contains($method, 'tarjeta') || str_contains($method, 'débito') || str_contains($method, 'debito') || str_contains($method, 'crédito') || str_contains($method, 'credito') || str_contains($method, 'pos')) {
-            return 'acc_pos_1';
-        }
-        return 'acc_cash_1';
+        return resolveTreasuryAccountId($methodName);
     }
 
     /**
@@ -495,11 +649,53 @@ class TransactSafeDatabase {
                     'role' => 'admin',
                     'email' => 'contacto@consultorios.pro',
                     'phone' => '+593991234567',
+                    'license_code' => 'MSP-10293',
                     'appearance' => [
                         'theme' => 'light',
                         'fontSize' => 'normal',
                         'calendarView' => 'week'
                     ]
+                ],
+                [
+                    'id' => 'usr-secretaria-1',
+                    'username' => 'secretaria',
+                    'password' => password_hash('secretaria123', PASSWORD_DEFAULT),
+                    'name' => 'Ana Secretaria',
+                    'role' => 'secretaria',
+                    'email' => 'secretaria@consultorios.pro',
+                    'phone' => '+593991111111',
+                    'appearance' => ['theme' => 'light', 'fontSize' => 'normal', 'calendarView' => 'week']
+                ],
+                [
+                    'id' => 'usr-recepcion-1',
+                    'username' => 'recepcion',
+                    'password' => password_hash('recepcion123', PASSWORD_DEFAULT),
+                    'name' => 'Recepción Consultorio',
+                    'role' => 'recepcion',
+                    'email' => 'recepcion@consultorios.pro',
+                    'phone' => '+593992222222',
+                    'appearance' => ['theme' => 'light', 'fontSize' => 'normal', 'calendarView' => 'week']
+                ],
+                [
+                    'id' => 'usr-medico-1',
+                    'username' => 'medico',
+                    'password' => password_hash('medico123', PASSWORD_DEFAULT),
+                    'name' => 'Dr. Juan Carlos Gómez',
+                    'role' => 'medico',
+                    'email' => 'juancarlos@consultorios.pro',
+                    'phone' => '+593991234567',
+                    'license_code' => 'MSP-10293',
+                    'appearance' => ['theme' => 'light', 'fontSize' => 'normal', 'calendarView' => 'week']
+                ],
+                [
+                    'id' => 'usr-odontologo-1',
+                    'username' => 'odontologo',
+                    'password' => password_hash('odontologo123', PASSWORD_DEFAULT),
+                    'name' => 'Dr. Odontólogo Test',
+                    'role' => 'odontologo',
+                    'email' => 'odontologo@consultorios.pro',
+                    'license_code' => 'OD-12345',
+                    'appearance' => ['theme' => 'light', 'fontSize' => 'normal', 'calendarView' => 'week']
                 ]
             ],
             'professionals' => [
@@ -546,6 +742,7 @@ class TransactSafeDatabase {
                     'reason' => 'Control semestral y limpieza',
                     'status' => 'Confirmado',
                     'cost' => 15000,
+                    'payments' => [],
                     'observation' => 'Paciente puntual'
                 ]
             ],
@@ -564,22 +761,11 @@ class TransactSafeDatabase {
                     'balance' => 0.00,
                     'currency' => 'ARS'
                 ],
-                [
-                    'id' => 'acc_mp_1',
-                    'name' => 'Mercado Pago (QR / Cobros Digitales)',
-                    'type' => 'ASSET',
-                    'balance' => 0.00,
-                    'currency' => 'ARS'
-                ],
-                [
-                    'id' => 'acc_pos_1',
-                    'name' => 'Terminal Tarjetas (Débito y Crédito)',
-                    'type' => 'ASSET',
-                    'balance' => 0.00,
-                    'currency' => 'ARS'
-                ]
             ],
             'treasury_movements' => [],
+            'treasury_closures' => [],
+            'payment_plans' => [],
+            'payment_plan_payments' => [],
             'audit_logs' => [],
             'inventory' => [
                 [
@@ -652,7 +838,8 @@ class MySQLDatabase {
     // Campos que se almacenan como JSON estructurado en MySQL
     private $jsonFields = [
         'schedule', 'emergency_block', 'history_entries', 'odontogram_data',
-        'attachments', 'diff', 'meta', 'clinicalHistory', 'clinicalNotes', 'treatmentPlans', 'budgets', 'items'
+        'attachments', 'diff', 'meta', 'clinicalHistory', 'clinicalNotes', 'treatmentPlans',
+        'budgets', 'items', 'payments', 'installments', 'cost_adjustments', 'appearance'
     ];
 
     public function __construct($host = null, $port = null, $dbname = null, $user = null, $pass = null) {
@@ -869,44 +1056,121 @@ class MySQLDatabase {
     }
 
     public function recordTreasuryMovement($accountId, $amount, $type, $concept, $referenceId = null, $patientId = null, $meta = []) {
-        $amount = (float)$amount;
+        $amount = round((float)$amount, 2);
         if ($amount <= 0) return false;
 
         $autoTx = !$this->inTransaction;
         if ($autoTx) $this->beginTransaction();
 
-        $type = strtoupper($type);
-        $sign = ($type === 'INCOME') ? '+' : '-';
+        try {
+            $accRow = $this->findById('treasury_accounts', $accountId);
+            if (!$accRow) {
+                throw new InvalidArgumentException('Cuenta de tesorería no válida: ' . $accountId);
+            }
 
-        // Actualizar balance de cuenta
-        $stmt = $this->pdo->prepare("UPDATE `treasury_accounts` SET `balance` = `balance` {$sign} :amount WHERE `id` = :acc");
-        $stmt->execute([':amount' => $amount, ':acc' => $accountId]);
+            $type = strtoupper($type); // INCOME | EXPENSE | REFUND
+            $signed = ($type === 'INCOME') ? $amount : (-1 * $amount);
+            // Saldo proyectado para el comprobante. El UPDATE real se ejecuta
+            // después del INSERT para que una clave duplicada no mueva dinero.
+            $newBalance = round((float)($accRow['balance'] ?? 0) + $signed, 2);
 
-        $acc = $this->findById('treasury_accounts', $accountId);
-        $newBalance = $acc ? (float)$acc['balance'] : 0.0;
+            $receiptNumber = !empty($meta['receiptNumber']) ? $meta['receiptNumber'] : (
+                ($type === 'INCOME' ? 'REC-' : 'EGR-') . date('Ymd') . '-' . substr(strtoupper(bin2hex(random_bytes(2))), 0, 4)
+            );
 
-        $receiptNumber = !empty($meta['receiptNumber']) ? $meta['receiptNumber'] : (
-            ($type === 'INCOME' ? 'REC-' : 'EGR-') . date('Ymd') . '-' . substr(strtoupper(bin2hex(random_bytes(2))), 0, 4)
-        );
+            $movement = [
+                'id' => 'mov_' . bin2hex(random_bytes(8)),
+                'account_id' => $accountId,
+                'type' => $type,
+                'amount' => $amount,
+                'category' => $meta['category'] ?? ($type === 'INCOME' ? 'Ingreso General' : 'Gasto Operativo'),
+                'description' => $concept,
+                'patient_id' => $patientId,
+                'payment_method' => $meta['paymentMethod'] ?? 'Efectivo',
+                'date' => date('Y-m-d H:i:s'),
+                'created_by' => $meta['registeredBy'] ?? 'Admin',
+                'person_name' => $meta['personName'] ?? null,
+                'identification' => $meta['identification'] ?? null,
+                'reference_id' => $referenceId,
+                'receipt_number' => $receiptNumber,
+                'notes' => $meta['notes'] ?? ($meta['note'] ?? null),
+                'meta' => $meta,
+                'balance_after' => $newBalance
+            ];
 
-        $movement = [
-            'id' => 'mov_' . bin2hex(random_bytes(8)),
-            'account_id' => $accountId,
-            'type' => $type,
-            'amount' => $amount,
-            'category' => $meta['category'] ?? ($type === 'INCOME' ? 'Ingreso General' : 'Gasto Operativo'),
-            'description' => $concept,
-            'patient_id' => $patientId,
-            'payment_method' => $meta['paymentMethod'] ?? 'Efectivo',
-            'date' => date('Y-m-d H:i:s'),
-            'created_by' => $meta['registeredBy'] ?? 'Admin'
-        ];
+            // 1) Insertar el movimiento. Si reference_id está duplicado, la
+            //    excepción ocurre ANTES de tocar el saldo de la cuenta.
+            $stmt = $this->pdo->prepare("INSERT INTO `treasury_movements` (`id`, `account_id`, `type`, `amount`, `category`, `description`, `patient_id`, `payment_method`, `date`, `created_by`, `person_name`, `identification`, `reference_id`, `receipt_number`, `notes`, `meta`, `balance_after`) VALUES (:id, :account_id, :type, :amount, :category, :description, :patient_id, :payment_method, :date, :created_by, :person_name, :identification, :reference_id, :receipt_number, :notes, :meta, :balance_after)");
+            $stmt->execute($this->processItemForDb($movement));
 
-        $stmt = $this->pdo->prepare("INSERT INTO `treasury_movements` (`id`, `account_id`, `type`, `amount`, `category`, `description`, `patient_id`, `payment_method`, `date`, `created_by`) VALUES (:id, :account_id, :type, :amount, :category, :description, :patient_id, :payment_method, :date, :created_by)");
-        $stmt->execute($movement);
+            // 2) Recién ahora mover el saldo (INCOME suma, EXPENSE/REFUND resta).
+            $stmt = $this->pdo->prepare("UPDATE `treasury_accounts` SET `balance` = `balance` + :delta WHERE `id` = :acc");
+            $stmt->execute([':delta' => $signed, ':acc' => $accountId]);
 
-        if ($autoTx) $this->commit();
-        return $movement;
+            // 3) Ajustar balance_after al valor real escrito (concurrencia).
+            $acc = $this->findById('treasury_accounts', $accountId);
+            $actualBalance = $acc ? (float)$acc['balance'] : $newBalance;
+            $stmt = $this->pdo->prepare("UPDATE `treasury_movements` SET `balance_after` = :bal WHERE `id` = :id");
+            $stmt->execute([':bal' => $actualBalance, ':id' => $movement['id']]);
+            $movement['balance_after'] = $actualBalance;
+
+            if ($autoTx) $this->commit();
+            return $this->processTreasuryMovementRow($movement);
+        } catch (Throwable $e) {
+            if ($autoTx) $this->rollBack();
+            throw $e;
+        }
+    }
+
+    public function recordTreasuryMovementIdempotent($accountId, $amount, $type, $concept, $referenceId = null, $patientId = null, $meta = []) {
+        $autoTx = !$this->inTransaction;
+        if ($autoTx) $this->beginTransaction();
+
+        try {
+            if (!empty($referenceId)) {
+                $stmt = $this->pdo->prepare("SELECT * FROM `treasury_movements` WHERE `reference_id` = :ref LIMIT 1");
+                $stmt->execute([':ref' => $referenceId]);
+                $existing = $stmt->fetch();
+                if ($existing) {
+                    if ($autoTx) $this->commit();
+                    return ['movement' => $this->processTreasuryMovementRow($existing), 'created' => false];
+                }
+            }
+
+            $movement = $this->recordTreasuryMovement($accountId, $amount, $type, $concept, $referenceId, $patientId, $meta);
+            if ($autoTx) $this->commit();
+            return ['movement' => $movement, 'created' => true];
+        } catch (PDOException $e) {
+            // Carrera: otro request insertó el mismo reference_id (índice único)
+            if (!empty($referenceId) && ($e->getCode() === '23000' || str_contains($e->getMessage(), 'Duplicate'))) {
+                // Lectura actual (no snapshot) para ver la fila que acaba de
+                // commitear la otra transacción.
+                $stmt = $this->pdo->prepare("SELECT * FROM `treasury_movements` WHERE `reference_id` = :ref LIMIT 1 FOR UPDATE");
+                $stmt->execute([':ref' => $referenceId]);
+                $existing = $stmt->fetch();
+                if ($existing) {
+                    if ($autoTx) $this->commit();
+                    return ['movement' => $this->processTreasuryMovementRow($existing), 'created' => false];
+                }
+            }
+            if ($autoTx) $this->rollBack();
+            throw $e;
+        } catch (Throwable $e) {
+            if ($autoTx) $this->rollBack();
+            throw $e;
+        }
+    }
+
+    public function findTreasuryMovementByReference($referenceId) {
+        if ($referenceId === null || $referenceId === '') return null;
+        $stmt = $this->pdo->prepare("SELECT * FROM `treasury_movements` WHERE `reference_id` = :ref LIMIT 1");
+        $stmt->execute([':ref' => $referenceId]);
+        $row = $stmt->fetch();
+        return $row ? $this->processRowFromDb($row) : null;
+    }
+
+    public function resolveAccountIdByMethod($methodName) {
+        return resolveTreasuryAccountId($methodName);
     }
 
     public function getTreasuryAccounts() {
@@ -923,7 +1187,132 @@ class MySQLDatabase {
         $sql .= " ORDER BY `date` DESC LIMIT " . (int)$limit;
         $stmt = $this->pdo->prepare($sql);
         $stmt->execute($params);
-        return $stmt->fetchAll();
+        return array_map([$this, 'processTreasuryMovementRow'], $stmt->fetchAll());
+    }
+
+    /**
+     * Adapta la fila MySQL (snake_case) al contrato que consume el frontend
+     * y los helpers compartidos (camelCase), sin perder los campos originales.
+     */
+    private function processTreasuryMovementRow($row) {
+        $row = $this->processRowFromDb($row);
+        if (!$row) return $row;
+
+        $accountId = $row['accountId'] ?? ($row['account_id'] ?? null);
+        $accountName = null;
+        if ($accountId) {
+            $acc = $this->findById('treasury_accounts', $accountId);
+            $accountName = $acc['name'] ?? $accountId;
+        }
+
+        return array_merge($row, [
+            'accountId' => $accountId,
+            'accountName' => $accountName,
+            'concept' => $row['concept'] ?? ($row['description'] ?? ''),
+            'personName' => $row['personName'] ?? ($row['person_name'] ?? ''),
+            'identification' => $row['identification'] ?? '',
+            'paymentMethod' => $row['paymentMethod'] ?? ($row['payment_method'] ?? 'Efectivo'),
+            'receiptNumber' => $row['receiptNumber'] ?? ($row['receipt_number'] ?? ''),
+            'notes' => $row['notes'] ?? '',
+            'registeredBy' => $row['registeredBy'] ?? ($row['created_by'] ?? 'Admin'),
+            'referenceId' => $row['referenceId'] ?? ($row['reference_id'] ?? null),
+            'patientId' => $row['patientId'] ?? ($row['patient_id'] ?? null),
+            'balanceAfter' => $row['balanceAfter'] ?? ($row['balance_after'] ?? null),
+            'timestamp' => $row['timestamp'] ?? ($row['date'] ?? null)
+        ]);
+    }
+
+    public function recordCashClosure($accountId, $countedAmount, $notes = '', $closedBy = null) {
+        $countedAmount = round((float)$countedAmount, 2);
+        if ($countedAmount < 0) {
+            throw new InvalidArgumentException('El monto contado no puede ser negativo');
+        }
+        $autoTx = !$this->inTransaction;
+        if ($autoTx) $this->beginTransaction();
+
+        try {
+            $acc = $this->findById('treasury_accounts', $accountId);
+            if (!$acc) {
+                throw new InvalidArgumentException('Cuenta de tesorería no válida: ' . $accountId);
+            }
+            $expectedBalance = round((float)($acc['balance'] ?? 0), 2);
+            $difference = round($countedAmount - $expectedBalance, 2);
+            $status = $difference > 0 ? 'SOBRANTE' : ($difference < 0 ? 'FALTANTE' : 'CUADRADO');
+
+            $closure = [
+                'id' => 'cls_' . bin2hex(random_bytes(8)),
+                'timestamp' => date('Y-m-d H:i:s'),
+                'date' => date('Y-m-d'),
+                'time' => date('H:i:s'),
+                'account_id' => $accountId,
+                'account_name' => $acc['name'] ?? $accountId,
+                'expected_balance' => $expectedBalance,
+                'counted_amount' => $countedAmount,
+                'difference' => $difference,
+                'status' => $status,
+                'notes' => trim($notes),
+                'closed_by' => $closedBy ?? 'Admin'
+            ];
+
+            $stmt = $this->pdo->prepare("INSERT INTO `treasury_closures` (`id`, `timestamp`, `date`, `time`, `account_id`, `account_name`, `expected_balance`, `counted_amount`, `difference`, `status`, `notes`, `closed_by`) VALUES (:id, :timestamp, :date, :time, :account_id, :account_name, :expected_balance, :counted_amount, :difference, :status, :notes, :closed_by)");
+            $stmt->execute($closure);
+
+            if ($autoTx) $this->commit();
+            return [
+                'id' => $closure['id'],
+                'timestamp' => $closure['timestamp'],
+                'date' => $closure['date'],
+                'time' => $closure['time'],
+                'accountId' => $closure['account_id'],
+                'accountName' => $closure['account_name'],
+                'expectedBalance' => $closure['expected_balance'],
+                'countedAmount' => $closure['counted_amount'],
+                'difference' => $closure['difference'],
+                'status' => $closure['status'],
+                'notes' => $closure['notes'],
+                'closedBy' => $closure['closed_by']
+            ];
+        } catch (Throwable $e) {
+            if ($autoTx) $this->rollBack();
+            throw $e;
+        }
+    }
+
+    public function getTreasuryClosures($limit = 100, $accountId = null) {
+        $sql = "SELECT * FROM `treasury_closures`";
+        $params = [];
+        if ($accountId) {
+            $sql .= " WHERE `account_id` = :acc";
+            $params[':acc'] = $accountId;
+        }
+        $sql .= " ORDER BY `timestamp` DESC LIMIT " . (int)$limit;
+        try {
+            $stmt = $this->pdo->prepare($sql);
+            $stmt->execute($params);
+            return array_map(function ($c) {
+                return [
+                    'id' => $c['id'],
+                    'timestamp' => $c['timestamp'],
+                    'date' => $c['date'],
+                    'time' => $c['time'],
+                    'accountId' => $c['account_id'],
+                    'accountName' => $c['account_name'],
+                    'expectedBalance' => $c['expected_balance'],
+                    'countedAmount' => $c['counted_amount'],
+                    'difference' => $c['difference'],
+                    'status' => $c['status'],
+                    'notes' => $c['notes'],
+                    'closedBy' => $c['closed_by']
+                ];
+            }, $stmt->fetchAll());
+        } catch (Exception $e) {
+            return [];
+        }
+    }
+
+    public function save() {
+        // MySQL persiste por statement; no-op por compatibilidad con el contrato JSON.
+        return true;
     }
 }
 

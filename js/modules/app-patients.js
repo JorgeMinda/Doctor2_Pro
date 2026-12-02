@@ -270,8 +270,8 @@ window.switchPatientTab = (tab) => {
   });
 
   const patient = state.selectedPatient;
-  const userRole = state.user?.role || 'admin';
-  const canEdit = userRole === 'admin' || userRole === 'medico' || userRole === 'odontologo';
+  // Todos los roles autenticados pueden editar la ficha del paciente.
+  const canEdit = !!state.user;
 
   if (tab === 'ficha') {
     content.innerHTML = '';
