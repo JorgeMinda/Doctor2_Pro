@@ -878,16 +878,12 @@ export async function saveAppointment() {
   }
 
   // 3. VALIDACIÓN ESTRICTA: Fecha y Horario en el Pasado
-  const now = new Date();
-  const todayStr = formatDate(now);
-  const currentMinutesNow = now.getHours() * 60 + now.getMinutes();
-
   if (!editingAppointmentId) {
     if (date < todayStr) {
       showToast('WARNING️ No es posible agendar una cita en una fecha pasada.', 'error');
       return;
     }
-    if (date === todayStr && newStartMin < currentMinutesNow) {
+    if (date === todayStr && newStartMin < (now.getHours() * 60 + now.getMinutes())) {
       showToast('WARNING️ No es posible agendar en un horario que ya transcurrió el día de hoy.', 'error');
       return;
     }
@@ -902,7 +898,7 @@ export async function saveAppointment() {
           showToast('WARNING️ No es posible reagendar una cita a una fecha pasada.', 'error');
           return;
         }
-        if (date === todayStr && newStartMin < currentMinutesNow) {
+        if (date === todayStr && newStartMin < (now.getHours() * 60 + now.getMinutes())) {
           showToast('WARNING️ No es posible reagendar una cita a un horario que ya transcurrió hoy.', 'error');
           return;
         }
