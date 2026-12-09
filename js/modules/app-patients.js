@@ -4,6 +4,7 @@
 import { state, api } from './app-state.js';
 import { el, apiFetch, showToast, calculateAge, getPatientHcNumber } from './app-utils.js';
 import { renderOdontogram } from './app-odontogram.js';
+import { injectCopilotButton } from './app-voice-assistant.js';
 
 const PATIENTS_CACHE_KEY = 'doctor2_patients_cache';
 
@@ -275,6 +276,8 @@ window.switchPatientTab = (tab) => {
 
   if (tab === 'ficha') {
     content.innerHTML = '';
+    // Inyectar botón de Copiloto AI solo en la ficha del paciente
+    injectCopilotButton();
     import('./patient-ficha.js').then(mod => {
       const fichaNode = mod.createPatientFicha(
         patient,

@@ -3,6 +3,7 @@
  */
 import { el, apiFetch, showToast } from './app-utils.js';
 import { state, api } from './app-state.js';
+import { injectCopilotButton } from './app-voice-assistant.js';
 
 let currentTool = 'caries';
 let currentColor = '#E24B4A'; // Rojo por defecto (#E24B4A / #378ADD)
@@ -55,6 +56,9 @@ function getToothRowNeighbors(num, tool, data) {
 export function renderOdontogram(containerId, patient) {
   const container = typeof containerId === 'string' ? el(containerId) : containerId;
   if (!container || !patient) return;
+
+  // Inyectar botón de Copiloto AI solo en el odontograma
+  injectCopilotButton();
 
   if (!patient.odontogramData) {
     patient.odontogramData = { surfaces: {}, teeth: {}, recesion: {}, movilidad: {}, notes: '' };

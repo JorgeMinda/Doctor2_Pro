@@ -94,10 +94,32 @@ function injectVoiceWidget() {
   });
   btn?.addEventListener('click', toggleVoiceRecognition);
 
-  const copilotBtn = document.getElementById('floatingCopilotBtn');
-  copilotBtn?.addEventListener('click', () => {
+  // El botón de copiloto se agrega por separado en cada módulo que lo necesite.
+  // Ver: import { injectCopilotButton } from './modules/app-voice-assistant.js';
+  // Uso: injectCopilotButton().then(() => {...});
+
+}
+
+/**
+ * Inyecta solo el botón flotante del Copiloto AI (sin el micrófono)
+ * Úsalo explícitamente en las páginas donde lo necesites (ej: odontograma, ficha paciente)
+ */
+export function injectCopilotButton() {
+  if (document.getElementById('floatingCopilotBtn')) return;
+
+  const btn = document.createElement('button');
+  btn.id = 'floatingCopilotBtn';
+  btn.className = 'copilot-toggle-btn';
+  btn.type = 'button';
+  btn.title = 'Operit AI Copilot (Asistente & Automatizaciones)';
+  btn.innerHTML = '<i class="fas fa-brain"></i>';
+  
+  btn.addEventListener('click', () => {
     if (window.toggleAICopilot) window.toggleAICopilot();
   });
+
+  document.body.appendChild(btn);
+  return btn;
 }
 
 export function toggleVoiceRecognition() {
