@@ -86,49 +86,58 @@ export function openModal(opts = {}) {
     if (slotsCard) slotsCard.style.display = '';
   }
 
-  if (opts.appointment) {
-    const a = opts.appointment;
-    if (formProf) formProf.value = a.professional_id || '';
-    if (formDate) {
+  if (formDate) {
+    if (opts.appointment) {
+      const a = opts.appointment;
       formDate.value = a.date || '';
+      if (formProf) formProf.value = a.professional_id || '';
       // Si la cita histórica es del pasado, permitimos ver su fecha pero establecemos min al menor entre a.date y todayStr
       formDate.min = (a.date && a.date < todayStr) ? a.date : todayStr;
       formDate.style.borderColor = '';
+      if (formDuration) formDuration.value = String(a.duration || 30);
+      if (formReason) formReason.value = a.reason || '';
+      if (formPatient) formPatient.value = a.patient_name || '';
+      if (formPhone) formPhone.value = a.patient_phone || '';
+      if (formObs) formObs.value = a.observation || '';
+      if (formCost) formCost.value = a.cost || '';
+
+      if (completingAppointmentId) {
+        const paidBefore = (Array.isArray(a.payments) ? a.payments : [])
+          .reduce((sum, p) => sum + (parseFloat(p.amount) || 0), 0);
+        const balance = Math.max(0, (parseFloat(a.cost) || 0) - paidBefore);
+        const paidInput = el('formPaidAmount');
+        const methodSelect = el('formPaymentMethod');
+        const referenceInput = el('formPaymentReference');
+        // No se precarga el monto: solo se registra un ingreso si el usuario
+        // escribe explícitamente lo que realmente cobró.
+        if (paidInput) paidInput.value = '';
+        if (methodSelect) methodSelect.value = 'CASH';
+        if (referenceInput) referenceInput.value = '';
+
+        const updateCompletionPreview = () => {
+          const cost = parseFloat(el('formCost')?.value) || 0;
+          const paid = parseFloat(el('formPaidAmount')?.value) || 0;
+          const remaining = Math.max(0, cost - paidBefore - paid);
+          const amountEl = el('completionBalanceAmount');
+          if (amountEl) {
+            amountEl.textContent = `$${remaining.toLocaleString('es-AR', { minimumFractionDigits: 2 })}`;
+            amountEl.style.color = remaining > 0.005 ? 'var(--danger)' : 'var(--success)';
+          }
+          const referenceField = el('completionReferenceField');
+          if (referenceField) {
+            referenceField.style.display = el('formPaymentMethod')?.value === 'TRANSFER_QR' ? 'flex' : 'none';
+          }
+        };
+
+        if (el('formPaidAmount')) el('formPaidAmount').addEventListener('input', updateCompletionPreview);
+        if (el('formPaymentMethod')) el('formPaymentMethod').addEventListener('change', updateCompletionPreview);
+        updateCompletionPreview();
+      }
+    } else {
+      // Nueva cita: establecer min a hoy
+      formDate.min = todayStr;
     }
-    if (formDuration) formDuration.value = String(a.duration || 30);
-    if (formReason) formReason.value = a.reason || '';
-    if (formPatient) formPatient.value = a.patient_name || '';
-    if (formPhone) formPhone.value = a.patient_phone || '';
-    if (formObs) formObs.value = a.observation || '';
-    if (formCost) formCost.value = a.cost || '';
-
-    if (completingAppointmentId) {
-      const paidBefore = (Array.isArray(a.payments) ? a.payments : [])
-        .reduce((sum, p) => sum + (parseFloat(p.amount) || 0), 0);
-      const balance = Math.max(0, (parseFloat(a.cost) || 0) - paidBefore);
-      const paidInput = el('formPaidAmount');
-      const methodSelect = el('formPaymentMethod');
-      const referenceInput = el('formPaymentReference');
-      // No se precarga el monto: solo se registra un ingreso si el usuario
-      // escribe explícitamente lo que realmente cobró.
-      if (paidInput) paidInput.value = '';
-      if (methodSelect) methodSelect.value = 'CASH';
-      if (referenceInput) referenceInput.value = '';
-
-      const updateCompletionPreview = () => {
-        const cost = parseFloat(el('formCost')?.value) || 0;
-        const paid = parseFloat(el('formPaidAmount')?.value) || 0;
-        const remaining = Math.max(0, cost - paidBefore - paid);
-        const amountEl = el('completionBalanceAmount');
-        if (amountEl) {
-          amountEl.textContent = `$${remaining.toLocaleString('es-AR', { minimumFractionDigits: 2 })}`;
-          amountEl.style.color = remaining > 0.005 ? 'var(--danger)' : 'var(--success)';
-        }
-        const referenceField = el('completionReferenceField');
-        if (referenceField) {
-          referenceField.style.display = el('formPaymentMethod')?.value === 'TRANSFER_QR' ? 'flex' : 'none';
-        }
-      };
+  }
 
       const costEl = el('formCost');
       const paidEl = el('formPaidAmount');
@@ -239,31 +248,48 @@ if (saveBtn) {
   // Escuchadores de eventos para actualizar horarios reactivamente
   if (formDate && !formDate.dataset.hasSlotListener) {
     formDate.dataset.hasSlotListener = 'true';
-    const onDateChange = () => {
+    let pendingDateValidation = null;
+    
+    const validateDateNotPassed = () => {
       const nowNow = new Date();
       const currentToday = formatDate(nowNow);
       const val = formDate.value;
 
       if (!editingAppointmentId) {
         if (val && val < currentToday) {
-          showToast('WARNING️ No es posible seleccionar fechas pasadas. Seleccioná hoy o una fecha posterior.', 'warning');
+          showToast('⚠️ No es posible seleccionar fechas pasadas. Seleccioná hoy o una fecha posterior.', 'warning');
           formDate.value = currentToday;
           formDate.style.borderColor = 'var(--danger)';
           setTimeout(() => { if (formDate) formDate.style.borderColor = ''; }, 2500);
+          return true;
         }
       } else {
         const origApt = state.appointments?.find(a => a.id === editingAppointmentId);
         const origDate = origApt?.date || currentToday;
         if (val && val < currentToday && val !== origDate) {
-          showToast('WARNING️ No es posible reprogramar un turno a una fecha pasada.', 'warning');
+          showToast('⚠️ No es posible reprogramar un turno a una fecha pasada.', 'warning');
           formDate.value = origDate >= currentToday ? origDate : currentToday;
           formDate.style.borderColor = 'var(--danger)';
           setTimeout(() => { if (formDate) formDate.style.borderColor = ''; }, 2500);
+          return true;
         }
       }
+      return false;
+    };
+
+    const onDateInput = () => {
+      // Resetear scheduled validation y validar inmediatamente
+      if (pendingDateValidation) clearTimeout(pendingDateValidation);
+      validateDateNotPassed();
+    };
+
+    const onDateChange = () => {
+      // Validación final al perder foco
+      validateDateNotPassed();
       loadSlots(formDate.value, formTime ? formTime.value : null);
 
       // Si la fecha pertenece a un mes no cargado en memoria, traerlo en segundo plano y refrescar slots
+      const val = formDate.value;
       const targetMonth = (val || '').substring(0, 7);
       if (targetMonth && !(state.appointments || []).some(a => (a.date || '').startsWith(targetMonth))) {
         apiFetch(`${api.appointments}?month=${targetMonth}`).then(data => {
@@ -278,7 +304,7 @@ if (saveBtn) {
     };
 
     formDate.addEventListener('change', onDateChange);
-    formDate.addEventListener('input', onDateChange);
+    formDate.addEventListener('input', onDateInput);
   }
   if (formProf && !formProf.dataset.hasSlotListener) {
     formProf.dataset.hasSlotListener = 'true';
@@ -794,6 +820,20 @@ export async function saveAppointment() {
 
   if (!patientName || !date || !time) {
     showToast('Por favor completá paciente, fecha y horario', 'warning');
+    return;
+  }
+
+  // Validación de fecha: no puede ser pasada
+  const now = new Date();
+  const todayStr = formatDate(now);
+  if (date < todayStr) {
+    showToast('⚠️ No es posible seleccionar fechas pasadas. Seleccioná hoy o una fecha posterior.', 'warning');
+    // Corregir automáticamente
+    el('formDate').value = todayStr;
+    el('formDate').style.borderColor = 'var(--danger)';
+    setTimeout(() => {
+      if (el('formDate')) el('formDate').style.borderColor = '';
+    }, 2500);
     return;
   }
 
