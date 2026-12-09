@@ -17,6 +17,7 @@ let activeTab = 'cuentas'; // 'cuentas' | 'planes' | 'cierres' | 'auditoria'
 let filterType = 'ALL'; // 'ALL' | 'INCOME' | 'EXPENSE'
 let filterAccount = 'ALL';
 let filterSearch = '';
+let filterPeriodDays = null; // null = all time, otherwise filter by X days back
 
 // Todos los roles tienen las mismas capacidades. Solo se exige sesión iniciada.
 function canManageTreasury() {
@@ -150,6 +151,16 @@ export function renderTreasuryView() {
           <small class="muted">Insumos, compras y servicios</small>
         </div>
 
+        <!-- Selector de Período -->
+        <div style="grid-column: 1 / -1; display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-top:8px;">
+          <span class="muted" style="font-size:0.85rem; font-weight:600;">Ver por período:</span>
+          <select id="treasuryPeriodSelect" class="radix-input" style="width:auto; font-size:0.75rem;">
+            <option value="all" selected>Diario</option>
+            <option value="7">Semanal</option>
+            <option value="30">Mensual</option>
+          </select>
+        </div>
+
         <!-- Cuentas Individuales -->
         ${treasuryData.accounts.map(acc => {
           let icon = 'fa-money-bill-wave';
@@ -175,7 +186,7 @@ export function renderTreasuryView() {
       <!-- Selector de Pestañas Internas -->
       <div style="display:flex; gap:8px; border-bottom:1px solid var(--border); margin-bottom:20px;">
         <button class="ghost tab-tr-btn ${activeTab === 'cuentas' ? 'active' : ''}" data-tab="cuentas" style="border-radius:8px 8px 0 0; padding:10px 16px; font-weight:600;">
-          <i class="fas fa-list-check"></i> Libro Mayor de Movimientos & Comprobantes
+          <i class="fas fa-receipt"></i> Resumen de Caja
         </button>
         <button class="ghost tab-tr-btn ${activeTab === 'planes' ? 'active' : ''}" data-tab="planes" style="border-radius:8px 8px 0 0; padding:10px 16px; font-weight:600;">
           <i class="fas fa-calendar-check"></i> Plan de Pagos
@@ -216,13 +227,23 @@ function renderTabBody() {
 function renderMovementsTab() {
   let movs = treasuryData.movements || [];
 
-  // Filtrado
+  // Filtrado por tipo y cuenta
   if (filterType !== 'ALL') {
     movs = movs.filter(m => m.type === filterType);
   }
   if (filterAccount !== 'ALL') {
     movs = movs.filter(m => m.accountId === filterAccount);
   }
+
+  // Filtrado por período (días)
+  if (filterPeriodDays !== null && filterPeriodDays > 0) {
+    const cutoffDate = new Date();
+    cutoffDate.setDate(cutoffDate.getDate() - filterPeriodDays);
+    const cutoffStr = cutoffDate.toISOString().split('T')[0];
+    movs = movs.filter(m => (m.date || '') >= cutoffStr);
+  }
+
+  // Búsqueda por texto
   if (filterSearch.trim()) {
     const q = filterSearch.trim().toLowerCase();
     movs = movs.filter(m => {
@@ -261,6 +282,11 @@ function renderMovementsTab() {
         <button class="filter-pill ${filterType === 'EXPENSE' ? 'active' : ''}" data-type="EXPENSE" style="${filterType === 'EXPENSE' ? 'background:#ef4444; color:#fff; border-color:#ef4444;' : ''}">
           <i class="fas fa-arrow-up"></i> Egresos
         </button>
+        <select id="treasuryPeriodSelect" class="radix-input" style="width:auto; font-size:0.75rem; margin-left:8px;">
+          <option value="all" ${filterPeriodDays === null ? 'selected' : ''}>Diario</option>
+          <option value="7" ${filterPeriodDays === 7 ? 'selected' : ''}>Semanal</option>
+          <option value="30" ${filterPeriodDays === 30 ? 'selected' : ''}>Mensual</option>
+        </select>
       </div>
     </div>
 
@@ -487,6 +513,17 @@ function setupTreasuryEvents() {
         setupMovementTableEvents();
       }
     });
+  });
+
+  // Selector de período (diario, semanal, mensual)
+  container.querySelector('#treasuryPeriodSelect')?.addEventListener('change', (e) => {
+    const days = parseInt(e.target.value, 10);
+    filterPeriodDays = days === 0 || days === 'all' ? null : days;
+    const tabContent = el('treasuryTabContent');
+    if (tabContent && activeTab === 'cuentas') {
+      tabContent.innerHTML = renderMovementsTab();
+      setupMovementTableEvents();
+    }
   });
 
   container.querySelector('#openIncomeModalBtn')?.addEventListener('click', openIncomeModal);

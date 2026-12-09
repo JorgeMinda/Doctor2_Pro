@@ -1289,6 +1289,28 @@ window.completeApt = async (aptId) => {
     return;
   }
 
+  // Preguntar si quiere generar un pago
+  const shouldGeneratePayment = confirm(`¿Desea generar un pago para la cita de "${apt.patient_name || 'paciente'}" terminada el ${apt.date} a las ${apt.time || '—'} hs?\n\nSeleccioná "Aceptar" para registrar el cobro inmediatamente o "Cancelar" para finalizar la cita sin pago.`);
+  
+  if (!shouldGeneratePayment) {
+    // Finalizar sin pago - solo cambiar estado
+    try {
+      await apiFetch(api.appointments, {
+        method: 'PATCH',
+        body: JSON.stringify({ 
+          id: apt.id, 
+          status: 'finalizado' 
+        })
+      });
+      showToast(`Cita finalizada sin cobro.`, 'success');
+      return;
+    } catch (e) {
+      console.error('Error al finalizar cita:', e);
+      showToast('Error al finalizar la cita.', 'error');
+      return;
+    }
+  }
+
   // Abrir modal en modo completar con campos de tratamiento y costo
   openModal({ appointment: apt, completing: true });
 };

@@ -293,3 +293,120 @@ document.addEventListener('DOMContentLoaded', () => {
 // expose
 window.openEmergencyModal = openEmergencyModal;
 window.closeEmergencyModal = closeEmergencyModal;
+
+/**
+ * Modal rápido para Clientes de Paso (Walk-in)
+ * Crea un turno inmediato con opción de cobro directo
+ */
+async function openWalkInModal() {
+  // Confirmar acción
+  const shouldProceed = confirm('¿Crear turno de cliente de paso?\n\nEsto crea un paciente provisional y un turno inmediato. Podés completar el pago al finalizar la cita.');
+  if (!shouldProceed) return;
+
+  // Preguntar por pago inmediato
+  const shouldPayNow = confirm('¿Cobrar ahora?\n\n- Sí: Registrar cobro inmediatamente (efectivo o transferencia)\n- No: Finalizar cita con saldo pendiente');
+  
+  if (shouldPayNow) {
+    // Abrir modal de pago directo
+    const walkInPatientName = prompt('Nombre del cliente:', '');
+    if (!walkInPatientName) return;
+    
+    const costStr = prompt('Costo de la consulta:', '0');
+    const cost = parseFloat(costStr) || 0;
+    
+    const method = confirm('Cobrar en efectivo?' ? 'Efectivo' : 'Transferencia');
+    const reference = method === 'Transferencia' ? prompt('Referencia (CBU/Nro operación):', '') : '';
+    
+    // Crear paciente provisional
+    let walkInPatientId;
+    try {
+      const patientRes = await apiFetch(api.patients, {
+        method: 'POST',
+        body: JSON.stringify({
+          name: walkInPatientName,
+          hcNumber: 'WP-' + Date.now().toString().slice(-6),
+          registro_incompleto: true,
+          phone: ''
+        })
+      });
+      walkInPatientId = patientRes.patient?.id || patientRes.id;
+    } catch (e) {
+      showToast('Error al crear paciente provisional', 'error');
+      return;
+    }
+    
+    // Crear turno con cobro inmediato
+    try {
+      await apiFetch(api.appointments, {
+        method: 'POST',
+        body: JSON.stringify({
+          patientId: walkInPatientId,
+          professional_id: state.selectedProfessional || (state.professionals || [])[0]?.id,
+          date: todayStr(),
+          time: nowHHMM(),
+          reason: 'Cliente de paso',
+          status: 'Atendido',
+          cost: cost,
+          emergencia: true
+        })
+      });
+      
+      // Registrar ingreso en tesorería
+      const paymentId = `pay_${Date.now()}`;
+      await apiFetch(api.treasury, {
+        method: 'POST',
+        body: JSON.stringify({
+          accountId: 'acc_cash_1',
+          type: 'INCOME',
+          amount: cost,
+          concept: `Cobro cliente de paso (${walkInPatientName})`,
+          personName: walkInPatientName,
+          method: method === 'Efectivo' ? 'acc_cash_1' : 'acc_bank_1',
+          receiptNumber: 'REC-' + new Date().toISOString().slice(0,10).replace(/-/g,'') + '-' + paymentId.slice(-4)
+        })
+      });
+      
+      showToast(`${cost > 0 ? 'Cobro registrado: $' + cost.toLocaleString('es-AR') : 'Cliente atendido sin cobro'}`, 'success');
+    } catch (e) {
+      showToast('Error al crear el turno', 'error');
+    }
+  } else {
+    // Sin pago inmediato - solo crear turno pendiente
+    const walkInPatientName = prompt('Nombre del cliente:', '');
+    if (!walkInPatientName) return;
+    
+    try {
+      const patientRes = await apiFetch(api.patients, {
+        method: 'POST',
+        body: JSON.stringify({
+          name: walkInPatientName,
+          hcNumber: 'WP-' + Date.now().toString().slice(-6),
+          registro_incompleto: true,
+          phone: ''
+        })
+      });
+      const patientId = patientRes.patient?.id || patientRes.id;
+      
+      await apiFetch(api.appointments, {
+        method: 'POST',
+        body: JSON.stringify({
+          patientId: patientId,
+          professional_id: state.selectedProfessional || (state.professionals || [])[0]?.id,
+          date: todayStr(),
+          time: nowHHMM(),
+          reason: 'Cliente de paso',
+          status: 'Pendiente',
+          cost: 0,
+          emergencia: true
+        })
+      });
+      
+      showToast('Turno creado. El cliente podrá finalizar con pago después.', 'success');
+    } catch (e) {
+      showToast('Error al crear el turno', 'error');
+    }
+  }
+}
+
+// Exportar para uso global
+window.openWalkInModal = openWalkInModal;
