@@ -277,9 +277,11 @@ export function setupLoginListeners() {
   // Eventos para Contraseña
   passEl?.addEventListener('focus', () => {
     if (currentMouthState !== 'validating' && currentMouthState !== 'success') {
-      const isVisible = passEl.type === 'text';
-      setMouthState('focus-password', { isPasswordVisible: isVisible });
+      setMouthState('focus-password', { isPasswordVisible: passEl.type === 'text' });
     }
+    // Mostrar gafas de la mascota
+    const glasses = document.querySelector('.password-glasses');
+    if (glasses) glasses.style.display = 'block';
   });
 
   passEl?.addEventListener('blur', () => {
@@ -288,6 +290,9 @@ export function setupLoginListeners() {
       if (active !== userEl && active !== passEl && currentMouthState !== 'validating' && currentMouthState !== 'success') {
         setMouthState('idle');
       }
+      // Ocultar gafas de la mascota
+      const glasses = document.querySelector('.password-glasses');
+      if (glasses) glasses.style.display = 'none';
     }, 100);
   });
 
