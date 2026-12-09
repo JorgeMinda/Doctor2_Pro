@@ -131,10 +131,11 @@ export async function login() {
     return;
   }
 
-  // Validación de formato de email
+  // Validación de formato de email (solo si el campo tiene tipo email o parece email)
   if (emailError) {
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(username)) {
+    const hasEmailError = emailRegex.test(username) || (!username.includes('@') && username.length > 0);
+    if (!emailRegex.test(username) && username.includes('@')) {
       if (msgEl) {
         msgEl.className = 'login-msg-box error';
         msgEl.innerHTML = '<i class="fas fa-exclamation-circle"></i> Ingrese un correo válido';
@@ -291,12 +292,13 @@ export function setupLoginListeners() {
       if (active !== userEl && active !== passEl && currentMouthState !== 'validating' && currentMouthState !== 'success') {
         setMouthState('idle');
       }
-      // Validar formato de email
+      // Validar formato de email (solo mostrar error si parece email pero no es válido)
       const emailError = el('loginUserError');
       if (emailError) {
         const val = (userEl.value || '').trim();
         const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-        if (val && !emailRegex.test(val)) {
+        // Si contiene @, validar como email; si no, no mostrar error
+        if (val && val.includes('@') && !emailRegex.test(val)) {
           emailError.style.display = 'block';
         } else {
           emailError.style.display = 'none';
