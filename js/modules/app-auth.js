@@ -114,6 +114,7 @@ export async function login() {
   const passEl = el('loginPass');
   const msgEl = el('loginMsg');
   const btn = el('loginBtn');
+  const emailError = el('loginUserError');
 
   const username = userEl?.value.trim();
   const password = passEl?.value.trim();
@@ -128,6 +129,25 @@ export async function login() {
       if (currentMouthState === 'error') setMouthState('idle');
     }, 1500);
     return;
+  }
+
+  // Validación de formato de email
+  if (emailError) {
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(username)) {
+      if (msgEl) {
+        msgEl.className = 'login-msg-box error';
+        msgEl.innerHTML = '<i class="fas fa-exclamation-circle"></i> Ingrese un correo válido';
+      }
+      emailError.style.display = 'block';
+      setMouthState('error');
+      setTimeout(() => {
+        if (currentMouthState === 'error') setMouthState('idle');
+      }, 1500);
+      return;
+    } else {
+      emailError.style.display = 'none';
+    }
   }
 
   setMouthState('validating');
@@ -271,15 +291,28 @@ export function setupLoginListeners() {
       if (active !== userEl && active !== passEl && currentMouthState !== 'validating' && currentMouthState !== 'success') {
         setMouthState('idle');
       }
+      // Validar formato de email
+      const emailError = el('loginUserError');
+      if (emailError) {
+        const val = (userEl.value || '').trim();
+        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        if (val && !emailRegex.test(val)) {
+          emailError.style.display = 'block';
+        } else {
+          emailError.style.display = 'none';
+        }
+      }
     }, 100);
   });
 
   // Eventos para Contraseña
   passEl?.addEventListener('focus', () => {
     if (currentMouthState !== 'validating' && currentMouthState !== 'success') {
-      const isVisible = passEl.type === 'text';
-      setMouthState('focus-password', { isPasswordVisible: isVisible });
+      setMouthState('focus-password', { isPasswordVisible: passEl.type === 'text' });
     }
+    // Mostrar gafas de la mascota
+    const glasses = document.querySelector('.password-glasses');
+    if (glasses) glasses.style.display = 'block';
   });
 
   passEl?.addEventListener('blur', () => {
@@ -288,6 +321,9 @@ export function setupLoginListeners() {
       if (active !== userEl && active !== passEl && currentMouthState !== 'validating' && currentMouthState !== 'success') {
         setMouthState('idle');
       }
+      // Ocultar gafas de la mascota
+      const glasses = document.querySelector('.password-glasses');
+      if (glasses) glasses.style.display = 'none';
     }, 100);
   });
 

@@ -52,19 +52,25 @@
 }
 
 /* Esferas Flotantes de Fondo */
+/* Esferas Flotantes de Fondo - Minimal light/dark support */
 .login-bg-sphere {
   position: absolute;
   border-radius: 50%;
   pointer-events: none;
-  background: radial-gradient(circle at 30% 30%, rgba(99, 102, 241, 0.18), rgba(16, 185, 129, 0.08));
-  box-shadow: 15px 15px 35px rgba(99, 102, 241, 0.12), -15px -15px 35px rgba(255, 255, 255, 0.6);
+  opacity: 0;
   z-index: 1;
   animation: floating 6s ease-in-out infinite;
 }
 
-[data-theme="dark"] .login-bg-sphere {
-  background: radial-gradient(circle at 30% 30%, rgba(99, 102, 241, 0.15), rgba(16, 185, 129, 0.05));
-  box-shadow: 15px 15px 35px rgba(0, 0, 0, 0.3), -15px -15px 35px rgba(255, 255, 255, 0.03);
+/* Opcional: activar esferas con overlay suave */
+.login-overlay-bg::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 30% 30%, rgba(99, 102, 241, 0.05), transparent 60%),
+              radial-gradient(circle at 70% 30%, rgba(16, 185, 129, 0.04), transparent 60%);
+  z-index: 1;
+  pointer-events: none;
 }
 
 .sphere-1 {
@@ -90,20 +96,23 @@
   animation-delay: 3s;
 }
 
+/* Logo y branding del formulario */
 .login-brand-head {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  gap: 6px;
+  align-items: center;
+  text-align: center;
+  gap: 8px;
   margin-bottom: 26px;
 }
 
 .login-brand-img {
   height: 52px;
   width: auto;
-  max-width: 250px;
+  max-width: 200px;
   object-fit: contain;
   display: block;
+  margin: 0 auto;
 }
 
 .login-brand-subtitle {
