@@ -133,57 +133,47 @@ export function openModal(opts = {}) {
         if (el('formPaymentMethod')) el('formPaymentMethod').addEventListener('change', updateCompletionPreview);
         updateCompletionPreview();
       }
+
+      // Autocompletar email: primero el de la cita, o buscar en la ficha del paciente
+      if (formEmail) {
+        formEmail.value = a.patient_email || '';
+        if (!formEmail.value && (a.patient_id || a.patient_name) && Array.isArray(state.patients)) {
+          const found = state.patients.find(p => p.id === a.patient_id || (p.name && p.name.trim().toLowerCase() === a.patient_name.trim().toLowerCase()));
+          if (found && found.email) {
+            formEmail.value = found.email;
+          }
+        }
+      }
+
+      // Configurar botones de Eliminar y Cancelar en modo edición
+      if (deleteBtn) {
+        deleteBtn.style.display = 'inline-flex';
+      }
+      if (cancelBtn) {
+        cancelBtn.style.display = 'inline-flex';
+        const isCancelled = a.status === 'Cancelado' || a.status === 'cancelled' || String(a.status || '').toLowerCase().includes('cancel');
+        if (isCancelled) {
+          cancelBtn.innerHTML = '<i class="fas fa-redo"></i> Reactivar Cita';
+          cancelBtn.style.color = 'var(--primary)';
+          cancelBtn.style.borderColor = 'rgba(99,102,241,0.35)';
+          cancelBtn.title = 'Reactivar esta cita en la agenda';
+        } else {
+          cancelBtn.innerHTML = '<i class="fas fa-ban"></i> Cancelar Cita';
+          cancelBtn.style.color = '#d97706';
+          cancelBtn.style.borderColor = 'rgba(217,119,6,0.35)';
+          cancelBtn.title = 'Marcar cita como cancelada (libera el horario)';
+        }
+      }
+
+      if (saveBtn) {
+        saveBtn.innerHTML = 'Confirmar';
+      }
+
+      loadSlots(a.date, a.time);
     } else {
       // Nueva cita: establecer min a hoy
       formDate.min = todayStr;
     }
-  }
-
-      const costEl = el('formCost');
-      const paidEl = el('formPaidAmount');
-      const methodEl = el('formPaymentMethod');
-      if (costEl) costEl.oninput = updateCompletionPreview;
-      if (paidEl) paidEl.oninput = updateCompletionPreview;
-      if (methodEl) methodEl.onchange = updateCompletionPreview;
-      updateCompletionPreview();
-    }
-
-    // Autocompletar email: primero el de la cita, o buscar en la ficha del paciente
-    if (formEmail) {
-      formEmail.value = a.patient_email || '';
-      if (!formEmail.value && (a.patient_id || a.patient_name) && Array.isArray(state.patients)) {
-        const found = state.patients.find(p => p.id === a.patient_id || (p.name && p.name.trim().toLowerCase() === a.patient_name.trim().toLowerCase()));
-        if (found && found.email) {
-          formEmail.value = found.email;
-        }
-      }
-    }
-
-    // Configurar botones de Eliminar y Cancelar en modo edición
-    if (deleteBtn) {
-      deleteBtn.style.display = 'inline-flex';
-    }
-    if (cancelBtn) {
-      cancelBtn.style.display = 'inline-flex';
-      const isCancelled = a.status === 'Cancelado' || a.status === 'cancelled' || String(a.status || '').toLowerCase().includes('cancel');
-      if (isCancelled) {
-        cancelBtn.innerHTML = '<i class="fas fa-redo"></i> Reactivar Cita';
-        cancelBtn.style.color = 'var(--primary)';
-        cancelBtn.style.borderColor = 'rgba(99,102,241,0.35)';
-        cancelBtn.title = 'Reactivar esta cita en la agenda';
-      } else {
-        cancelBtn.innerHTML = '<i class="fas fa-ban"></i> Cancelar Cita';
-        cancelBtn.style.color = '#d97706';
-        cancelBtn.style.borderColor = 'rgba(217,119,6,0.35)';
-        cancelBtn.title = 'Marcar cita como cancelada (libera el horario)';
-      }
-    }
-
-if (saveBtn) {
-    saveBtn.innerHTML = 'Confirmar';
-  }
-
-    loadSlots(a.date, a.time);
   } else {
     // Modo Nuevo Turno
     let targetDate = opts.date || formatDate(state.selectedDate);
