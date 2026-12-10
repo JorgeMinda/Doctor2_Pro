@@ -264,10 +264,11 @@ function syncEmergencyButtonsVisibility() {
   document.querySelectorAll('#emergencyBtn, .emergency-trigger-btn').forEach(btn => {
     btn.style.display = can ? 'inline-flex' : 'none';
   });
-  // Botones de cliente de paso (walk-in) - siempre visibles para usuarios autenticados
-  document.querySelectorAll('#agendaEmergencyBtn, #quickWalkInBtn').forEach(btn => {
-    btn.style.display = can ? 'inline-flex' : 'none';
-  });
+  // Botón de cliente de paso - visible para usuarios autenticados
+  const walkInBtn = document.getElementById('agendaEmergencyBtn');
+  if (walkInBtn) {
+    walkInBtn.style.display = can ? 'inline-flex' : 'none';
+  }
 }
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -283,13 +284,12 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
   
-  // Botones de cliente de paso (walk-in)
-  document.querySelectorAll('#agendaEmergencyBtn, #quickWalkInBtn').forEach(btn => {
-    if (!btn.dataset.hasWalkInListener) {
-      btn.dataset.hasWalkInListener = 'true';
-      btn.addEventListener('click', openWalkInModal);
-    }
-  });
+  // Botón de cliente de paso (walk-in)
+  const walkInBtn = document.getElementById('agendaEmergencyBtn');
+  if (walkInBtn && !walkInBtn.dataset.hasWalkInListener) {
+    walkInBtn.dataset.hasWalkInListener = 'true';
+    walkInBtn.addEventListener('click', openWalkInModal);
+  }
   
   el('closeEmergencyModal')?.addEventListener('click', closeEmergencyModal);
   el('cancelEmergencyModal')?.addEventListener('click', closeEmergencyModal);
