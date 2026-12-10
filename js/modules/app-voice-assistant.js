@@ -119,6 +119,15 @@ export function injectCopilotButton() {
   return btn;
 }
 
+/**
+ * Remueve el botón flotante del Copiloto AI
+ * Llamar cuando se cambia de página que no necesita el botón
+ */
+export function removeCopilotButton() {
+  const btn = document.getElementById('floatingCopilotBtn');
+  if (btn) btn.remove();
+}
+
 export function toggleVoiceRecognition() {
   if (!recognition) {
     showToast('El reconocimiento de voz no está soportado en este navegador.', 'warning');
@@ -184,6 +193,19 @@ export function speakText(text) {
 
   window.speechSynthesis.speak(utterance);
 }
+
+/**
+ * Escuchar cambios de vista y limpiar el botón Copilot
+ * El botón solo debe aparecer en odontograma y ficha de paciente
+ */
+window.addEventListener('nav:changed', (e) => {
+  const view = e.detail?.view;
+  // Limpiar botón Copilot en vistas que no lo necesitan
+  // Solo debe aparecer en: patients, odontogram
+  if (view && !['patients', 'odontogram'].includes(view)) {
+    removeCopilotButton();
+  }
+});
 
 /**
  * Limpieza rigurosa de texto para comandos y búsquedas por voz
