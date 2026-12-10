@@ -260,7 +260,12 @@ window.addEventListener('app:professionals-loaded', () => {
 
 function syncEmergencyButtonsVisibility() {
   const can = userCanEmergency();
-  document.querySelectorAll('#emergencyBtn, #agendaEmergencyBtn, .emergency-trigger-btn').forEach(btn => {
+  // Botones de emergencia (modal de ambulancia)
+  document.querySelectorAll('#emergencyBtn, .emergency-trigger-btn').forEach(btn => {
+    btn.style.display = can ? 'inline-flex' : 'none';
+  });
+  // Botones de cliente de paso (walk-in) - siempre visibles para usuarios autenticados
+  document.querySelectorAll('#agendaEmergencyBtn, #quickWalkInBtn').forEach(btn => {
     btn.style.display = can ? 'inline-flex' : 'none';
   });
 }
@@ -269,12 +274,23 @@ document.addEventListener('DOMContentLoaded', () => {
   // Toggle button visibility by role & wire click on all emergency triggers
   // Show/hide immediately (may be hidden if no role loaded yet)
   syncEmergencyButtonsVisibility();
-  document.querySelectorAll('#emergencyBtn, #agendaEmergencyBtn, .emergency-trigger-btn').forEach(btn => {
+  
+  // Botones de emergencia (modal de ambulancia)
+  document.querySelectorAll('#emergencyBtn, .emergency-trigger-btn').forEach(btn => {
     if (!btn.dataset.hasEmergencyListener) {
       btn.dataset.hasEmergencyListener = 'true';
       btn.addEventListener('click', openEmergencyModal);
     }
   });
+  
+  // Botones de cliente de paso (walk-in)
+  document.querySelectorAll('#agendaEmergencyBtn, #quickWalkInBtn').forEach(btn => {
+    if (!btn.dataset.hasWalkInListener) {
+      btn.dataset.hasWalkInListener = 'true';
+      btn.addEventListener('click', openWalkInModal);
+    }
+  });
+  
   el('closeEmergencyModal')?.addEventListener('click', closeEmergencyModal);
   el('cancelEmergencyModal')?.addEventListener('click', closeEmergencyModal);
   el('saveEmergencyBtn')?.addEventListener('click', saveEmergency);
@@ -314,7 +330,7 @@ async function openWalkInModal() {
     const costStr = prompt('Costo de la consulta:', '0');
     const cost = parseFloat(costStr) || 0;
     
-    const method = confirm('Cobrar en efectivo?' ? 'Efectivo' : 'Transferencia');
+    const method = confirm('Cobrar en efectivo?') ? 'Efectivo' : 'Transferencia';
     const reference = method === 'Transferencia' ? prompt('Referencia (CBU/Nro operación):', '') : '';
     
     // Crear paciente provisional
@@ -356,12 +372,14 @@ async function openWalkInModal() {
       await apiFetch(api.treasury, {
         method: 'POST',
         body: JSON.stringify({
-          accountId: 'acc_cash_1',
           type: 'INCOME',
           amount: cost,
           concept: `Cobro cliente de paso (${walkInPatientName})`,
           personName: walkInPatientName,
-          method: method === 'Efectivo' ? 'acc_cash_1' : 'acc_bank_1',
+          paymentMethod: method === 'Efectivo' ? 'CASH' : 'TRANSFER_QR',
+          reference: reference,
+          referenceId: 'pay_' + paymentId,
+          patientId: walkInPatientId,
           receiptNumber: 'REC-' + new Date().toISOString().slice(0,10).replace(/-/g,'') + '-' + paymentId.slice(-4)
         })
       });
