@@ -101,6 +101,9 @@ export function openModal(opts = {}) {
       if (formObs) formObs.value = a.observation || '';
       if (formCost) formCost.value = a.cost || '';
 
+      // Actualizar patientId en el dataset del modal para completar atención
+      if (modal && a.patient_id) modal.dataset.patientId = a.patient_id;
+
       if (completingAppointmentId) {
         const paidBefore = (Array.isArray(a.payments) ? a.payments : [])
           .reduce((sum, p) => sum + (parseFloat(p.amount) || 0), 0);
@@ -907,8 +910,16 @@ export async function saveAppointment() {
   }
 
   // Resolver patientId si coincide con un paciente registrado
+  // En modo completar, usar el patient_id de la cita existente para asegurar consistencia
   let patientId = el('modal')?.dataset?.patientId || null;
-  if (patientId && Array.isArray(state.patients)) {
+
+  // Priorizar patient_id de la cita existente cuando completamos
+  if (completingAppointmentId && existingApt?.patient_id) {
+    patientId = existingApt.patient_id;
+  }
+
+  // Validar el patientId contra el registro de pacientes solo si no está ya establecido por completar
+  if (!completingAppointmentId && patientId && Array.isArray(state.patients)) {
     const matched = state.patients.find(p => p.id === patientId);
     if (!matched || matched.name.trim().toLowerCase() !== patientName.toLowerCase()) {
       const nameMatch = state.patients.find(p => p.name.trim().toLowerCase() === patientName.toLowerCase());
@@ -925,13 +936,12 @@ export async function saveAppointment() {
     prof = state.professionals.find(p => p.id === profId) || state.professionals[0];
   }
 
-  const origApt = editingAppointmentId ? (state.appointments || []).find(a => a.id === editingAppointmentId) : null;
-  const wasCancelled = origApt && (
-    origApt.status === 'Cancelado' ||
-    origApt.status === 'cancelled' ||
-    String(origApt.status || '').toLowerCase().includes('cancel')
+  const wasCancelled = existingApt && (
+    existingApt.status === 'Cancelado' ||
+    existingApt.status === 'cancelled' ||
+    String(existingApt.status || '').toLowerCase().includes('cancel')
   );
-  const isRescheduled = !!origApt && (origApt.date !== date || origApt.time !== time);
+  const isRescheduled = !!existingApt && (existingApt.date !== date || existingApt.time !== time);
 
   // Estado: si está completando, forzar a 'Atendido'; si reagendó, 'Reprogramado'; si reactiva cancelada sin cambios, 'Reservado'; si no, conservar estado existente
   let status;
@@ -942,7 +952,7 @@ export async function saveAppointment() {
   } else if (wasCancelled) {
     status = 'Reservado';
   } else {
-    status = origApt ? (origApt.status || 'Reservado') : 'Reservado';
+    status = existingApt ? (existingApt.status || 'Reservado') : 'Reservado';
   }
 
   let completionPayment = null;
@@ -1071,8 +1081,13 @@ export async function saveAppointment() {
     }
     loadMonth();
     // Recargar datos de tesorería si se completó una consulta
+    // IMPORTANTE: Esperar a que se complete la recarga para evitar race conditions
     if (completingAppointmentId && typeof window.loadTreasuryData === 'function') {
-      window.loadTreasuryData();
+      try {
+        await window.loadTreasuryData();
+      } catch (e) {
+        console.warn('No se pudo actualizar tesorería:', e);
+      }
     }
   } catch (err) {
     showToast(err.message || 'Error al guardar el turno', 'error');

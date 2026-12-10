@@ -70,9 +70,6 @@ function injectVoiceWidget() {
   const widget = document.createElement('div');
   widget.id = 'floatingVoiceAssistant';
   widget.innerHTML = `
-    <button id="floatingCopilotBtn" class="copilot-toggle-btn" type="button" title="Operit AI Copilot (Asistente & Automatizaciones)">
-      <i class="fas fa-brain"></i>
-    </button>
     <button id="floatingVoiceBtn" class="voice-btn-pulse" type="button" title="Asistente de Voz Clínico (Presioná para hablar)">
       <i class="fas fa-microphone" id="voiceMicIcon"></i>
       <span class="voice-wave-ring"></span>

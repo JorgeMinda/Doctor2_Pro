@@ -483,17 +483,20 @@ if ($method === 'PATCH' || $method === 'PUT') {
             }
 
             $referenceId = $id . ':' . $p['id'];
+            // Usar patient_name y patient_id del payload (si vienen), sino del oldApt
+            $paymentPatientName = trim((string)($input['patient_name'] ?? $oldApt['patient_name'] ?? 'Paciente'));
+            $paymentPatientId = $input['patient_id'] ?? $oldApt['patient_id'] ?? null;
             $db->recordTreasuryMovementIdempotent(
                 $accountId,
                 $p['amount'],
                 'INCOME',
-                'Cobro turno #' . substr($id, -6) . ' - ' . ($oldApt['patient_name'] ?? 'Paciente') . ' (' . $p['methodLabel'] . ')',
+                'Cobro turno #' . substr($id, -6) . ' - ' . $paymentPatientName . ' (' . $p['methodLabel'] . ')',
                 $referenceId,
-                $oldApt['patient_id'] ?? null,
+                $paymentPatientId,
                 [
                     'origin' => 'APPOINTMENT_PAYMENT',
                     'category' => 'Cobro de Consulta / Turno',
-                    'personName' => $oldApt['patient_name'] ?? 'Paciente',
+                    'personName' => $paymentPatientName,
                     'identification' => '',
                     'paymentMethod' => $p['methodLabel'],
                     'paymentMethodCode' => $p['method'],
