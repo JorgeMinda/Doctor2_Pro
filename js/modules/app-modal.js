@@ -909,26 +909,32 @@ export async function saveAppointment() {
     }
   }
 
-  // Resolver patientId si coincide con un paciente registrado
-  // En modo completar, usar el patient_id de la cita existente para asegurar consistencia
-  let patientId = el('modal')?.dataset?.patientId || null;
+  // Resolver patientId
+// En modo completar, usar el patient_id de la cita existente para asegurar consistencia
+let patientId = el('modal')?.dataset?.patientId || null;
 
-  // Priorizar patient_id de la cita existente cuando completamos
-  if (completingAppointmentId && existingApt?.patient_id) {
-    patientId = existingApt.patient_id;
-  }
+// Priorizar patient_id de la cita existente cuando completamos
+if (completingAppointmentId && existingApt?.patient_id) {
+  patientId = existingApt.patient_id;
+}
 
-  // Validar el patientId contra el registro de pacientes solo si no está ya establecido por completar
-  if (!completingAppointmentId && patientId && Array.isArray(state.patients)) {
-    const matched = state.patients.find(p => p.id === patientId);
-    if (!matched || matched.name.trim().toLowerCase() !== patientName.toLowerCase()) {
-      const nameMatch = state.patients.find(p => p.name.trim().toLowerCase() === patientName.toLowerCase());
-      patientId = nameMatch ? nameMatch.id : null;
-    }
-  } else if (!patientId && Array.isArray(state.patients)) {
+// Validar el patientId contra el registro de pacientes solo si no está ya establecido por completar
+if (!completingAppointmentId && patientId && Array.isArray(state.patients)) {
+  const matched = state.patients.find(p => p.id === patientId);
+  if (!matched || matched.name.trim().toLowerCase() !== patientName.toLowerCase()) {
     const nameMatch = state.patients.find(p => p.name.trim().toLowerCase() === patientName.toLowerCase());
-    if (nameMatch) patientId = nameMatch.id;
+    patientId = nameMatch ? nameMatch.id : null;
   }
+} else if (!patientId && Array.isArray(state.patients)) {
+  const nameMatch = state.patients.find(p => p.name.trim().toLowerCase() === patientName.toLowerCase());
+  if (nameMatch) patientId = nameMatch.id;
+}
+
+// Asegurar que patientId no sea null cuando hay un patientName - buscar por nombre
+if (!patientId && patientName && Array.isArray(state.patients)) {
+  const nameMatch = state.patients.find(p => p.name.trim().toLowerCase() === patientName.toLowerCase());
+  if (nameMatch) patientId = nameMatch.id;
+}
 
   // Resolver profesional existente
   let prof = null;
