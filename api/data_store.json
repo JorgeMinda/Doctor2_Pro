@@ -25885,22 +25885,7 @@
             }
         }
     ],
-    "treasury_closures": [
-        {
-            "id": "cls_cf786b24be0d7b43",
-            "timestamp": "2026-09-14T01:13:38+00:00",
-            "date": "2026-09-14",
-            "time": "01:13:38",
-            "accountId": "acc_cash_1",
-            "accountName": "Caja General (Efectivo)",
-            "expectedBalance": 15000,
-            "countedAmount": 250,
-            "difference": -14750,
-            "status": "FALTANTE",
-            "notes": "",
-            "closedBy": "Dr. Jorge Valenzuela"
-        }
-    ],
+    "treasury_closures": [],
     "payment_plans": [],
     "payment_plan_payments": []
 }
