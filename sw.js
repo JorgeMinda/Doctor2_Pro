@@ -3,7 +3,7 @@
  * Soporta instalación nativa en PC/Android/iOS y caché offline de activos estáticos.
  */
 
-const CACHE_NAME = 'doctor2-pro-v4.8';
+const CACHE_NAME = 'doctor2-pro-v4.9';
 const STATIC_ASSETS = [
   './',
   './index.html',

@@ -564,7 +564,7 @@ const normStatus = normalizeStatus(apt.status);
           </div>
           <small>${apt.reason || 'Consulta general'} ${aptPhone ? `. 📱 ${aptPhone}` : ''} ${apt.cost ? (`. 💵 $${parseFloat(apt.cost).toLocaleString('es-AR')}` + 
               (apt.payments && apt.payments.length > 0 ? 
-                ` ${formatPaymentMethods(apt.payments)}` : '')
+                ` ${formatPaymentMethods(apt.payments)}` : ' Efectivo')
             ) : ''}</small>
         </div>
         <div class="actions" onclick="event.stopPropagation()">
