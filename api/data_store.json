@@ -349,7 +349,7 @@
             "min_stock": 8,
             "unit": "cajas",
             "cost_price": 3200,
-            "sale_price": 4000,
+            "sale_price": 0,
             "expiry_date": "2028-06-30",
             "location": "Depósito Central"
         },
@@ -393,7 +393,7 @@
             "id": "acc_cash_1",
             "name": "Caja General (Efectivo)",
             "type": "ASSET",
-            "balance": 15000,
+            "balance": 0,
             "currency": "ARS"
         },
         {
@@ -404,21 +404,7 @@
             "currency": "ARS"
         }
     ],
-    "treasury_movements": [
-        {
-            "id": "mov_f43e095741fc95f2",
-            "timestamp": "2026-09-13T16:30:34+00:00",
-            "accountId": "acc_cash_1",
-            "accountName": "Caja General (Efectivo)",
-            "amount": 15000,
-            "type": "INCOME",
-            "concept": "Cobro Test Turno",
-            "referenceId": "apt-test-1",
-            "patientId": "pat-101",
-            "balanceAfter": 15000,
-            "meta": []
-        }
-    ],
+    "treasury_movements": [],
     "audit_logs": [
         {
             "id": "aud_1aeec6308f0e429d",
