@@ -67,7 +67,8 @@ if ($method === 'GET') {
         exit;
     }
 
-    if ($action === 'accounts' || empty($action)) {
+    // BUG FIX: Removed "|| empty($action)" - when action is empty, we should return ALL data
+    if ($action === 'accounts') {
         echo json_encode([
             'success' => true,
             'accounts' => $db->getTreasuryAccounts(),
@@ -102,6 +103,7 @@ if ($method === 'GET') {
         exit;
     }
 
+    // Default: return all treasury data (accounts, movements, closures, permissions)
     echo json_encode([
         'success' => true,
         'accounts' => $db->getTreasuryAccounts(),
@@ -117,143 +119,3 @@ if ($method === 'GET') {
     ]);
     exit;
 }
-
-if ($method === 'POST') {
-    $input = json_decode(file_get_contents('php://input'), true);
-    if (!is_array($input)) $input = [];
-    $postAction = $input['action'] ?? $action;
-
-    if ($postAction === 'closure' || $postAction === 'record_closure') {
-        $user = treasuryCurrentUser($db);
-
-        $accountId = trim((string)($input['accountId'] ?? 'acc_cash_1'));
-        if ($accountId === '' || !treasuryAccountExists($db, $accountId)) {
-            http_response_code(400);
-            echo json_encode(['success' => false, 'error' => 'Cuenta de tesorería no válida']);
-            exit;
-        }
-
-        $countedAmount = round((float)($input['countedAmount'] ?? 0), 2);
-        if ($countedAmount < 0) {
-            http_response_code(400);
-            echo json_encode(['success' => false, 'error' => 'El monto contado no puede ser negativo']);
-            exit;
-        }
-
-        try {
-            $closure = $db->recordCashClosure(
-                $accountId,
-                $countedAmount,
-                trim((string)($input['notes'] ?? '')),
-                $user['name'] ?? 'Usuario'
-            );
-            echo json_encode([
-                'success' => true,
-                'closure' => $closure,
-                'message' => 'Arqueo y cierre de caja registrado correctamente'
-            ]);
-        } catch (Throwable $e) {
-            http_response_code(400);
-            echo json_encode(['success' => false, 'error' => $e->getMessage()]);
-        }
-        exit;
-    }
-
-    if ($postAction === 'movement' || $postAction === 'record_movement' || $postAction === 'add_movement') {
-        // Cualquier rol autenticado puede registrar movimientos manuales.
-        $user = treasuryCurrentUser($db);
-
-        $rawMethod = trim((string)($input['paymentMethod'] ?? $input['payment_method'] ?? 'Efectivo'));
-        $canonicalMethod = normalizePaymentMethod($rawMethod);
-        if ($canonicalMethod === null) {
-            http_response_code(400);
-            echo json_encode(['success' => false, 'error' => 'Medio de pago inválido. Usá Efectivo / CASH o Transferencia / QR.']);
-            exit;
-        }
-
-        $type = strtoupper(trim((string)($input['type'] ?? 'INCOME')));
-        if (!in_array($type, ['INCOME', 'EXPENSE', 'REFUND'], true)) {
-            $type = 'INCOME';
-        }
-
-        $amount = round((float)($input['amount'] ?? 0), 2);
-        if ($amount <= 0) {
-            http_response_code(400);
-            echo json_encode(['success' => false, 'error' => 'El monto debe ser mayor a 0']);
-            exit;
-        }
-
-        // La cuenta se resuelve SIEMPRE en el servidor; se ignora accountId del cliente.
-        $accountId = resolveTreasuryAccountId($canonicalMethod);
-        if (!$accountId || !treasuryAccountExists($db, $accountId)) {
-            http_response_code(400);
-            echo json_encode(['success' => false, 'error' => 'La cuenta contable asociada al medio de pago no existe. Ejecutá la migración de cuentas.']);
-            exit;
-        }
-
-        $concept = trim((string)($input['concept'] ?? ($input['description'] ?? 'Movimiento manual')));
-        if ($concept === '') {
-            http_response_code(400);
-            echo json_encode(['success' => false, 'error' => 'El concepto es obligatorio']);
-            exit;
-        }
-
-        $receiptNumber = trim((string)($input['receiptNumber'] ?? ($input['receipt_number'] ?? '')));
-        $referenceId = trim((string)($input['referenceId'] ?? ($input['reference_id'] ?? '')));
-        if ($referenceId === '') {
-            // Idempotencia defensiva para reintentos sin clave explícita.
-            $seed = implode('|', [
-                'manual', $type, $user['id'] ?? '', $amount, $canonicalMethod,
-                $concept, $receiptNumber, trim((string)($input['notes'] ?? ''))
-            ]);
-            $referenceId = 'manual:' . substr(hash('sha256', $seed), 0, 32);
-        }
-
-        $patientId = $input['patientId'] ?? ($input['patient_id'] ?? null);
-        $meta = [
-            'origin' => $input['origin'] ?? 'MANUAL_ENTRY',
-            'category' => trim((string)($input['category'] ?? ($type === 'INCOME' ? 'Ingreso General' : 'Gasto Operativo'))),
-            'personName' => trim((string)($input['personName'] ?? ($input['patient_name'] ?? ($type === 'INCOME' ? 'Paciente / Cliente' : 'Proveedor / Beneficiario')))),
-            'identification' => trim((string)($input['identification'] ?? '')),
-            'paymentMethod' => paymentMethodLabel($canonicalMethod),
-            'paymentMethodCode' => $canonicalMethod,
-            'reference' => trim((string)($input['reference'] ?? '')),
-            'receiptNumber' => $receiptNumber,
-            'notes' => trim((string)($input['notes'] ?? '')),
-            'registeredBy' => trim((string)($input['registeredBy'] ?? ($user['name'] ?? 'Admin')))
-        ];
-
-        try {
-            $result = $db->recordTreasuryMovementIdempotent(
-                $accountId,
-                $amount,
-                $type,
-                $concept,
-                $referenceId,
-                $patientId,
-                $meta
-            );
-            echo json_encode([
-                'success' => true,
-                'movement' => $result['movement'] ?? null,
-                'duplicate' => empty($result['created']),
-                'message' => empty($result['created'])
-                    ? 'El movimiento ya estaba registrado (idempotencia).'
-                    : ($type === 'INCOME'
-                        ? 'Ingreso y comprobante registrado correctamente'
-                        : ($type === 'REFUND' ? 'Contra-asiento registrado correctamente' : 'Egreso y comprobante registrado correctamente'))
-            ]);
-        } catch (Throwable $e) {
-            http_response_code(400);
-            echo json_encode(['success' => false, 'error' => $e->getMessage()]);
-        }
-        exit;
-    }
-
-    http_response_code(400);
-    echo json_encode(['success' => false, 'error' => 'Acción no válida: ' . htmlspecialchars((string)$postAction)]);
-    exit;
-}
-
-http_response_code(405);
-echo json_encode(['success' => false, 'error' => 'Método HTTP no permitido']);
