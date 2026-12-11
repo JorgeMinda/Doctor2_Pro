@@ -7,6 +7,28 @@ import { openModal } from './app-modal.js';
 import { checkIsTimeBlocked, describeBlock } from './app-block-alert.js';
 import { updateRemindersCountBadge } from './app-reminders.js';
 
+/**
+ * Formatea los métodos de pago de un turno para mostrarlos en el timeline
+ */
+function formatPaymentMethods(payments) {
+  if (!payments || payments.length === 0) return '';
+  
+  const methodCounts = {};
+  payments.forEach(p => {
+    const method = p.method || 'CASH';
+    methodCounts[method] = (methodCounts[method] || 0) + (parseFloat(p.amount) || 0);
+  });
+  
+  const methodLabels = {
+    'CASH': 'Efectivo',
+    'TRANSFER_QR': 'Transferencia/QR'
+  };
+  
+  return Object.entries(methodCounts)
+    .map(([method, amount]) => `💵 ${methodLabels[method] || method}: $${Math.round(amount).toLocaleString('es-AR')}`)
+    .join(' | ');
+}
+
 export async function loadMonth(opts = {}) {
   const y = state.monthDate.getFullYear();
   const m = String(state.monthDate.getMonth() + 1).padStart(2, '0');
@@ -540,7 +562,10 @@ const normStatus = normalizeStatus(apt.status);
               </span>
             ` : ''}
           </div>
-          <small>${apt.reason || 'Consulta general'} ${aptPhone ? `. 📱 ${aptPhone}` : ''} ${apt.cost ? `. 💵 $${parseFloat(apt.cost).toLocaleString('es-AR')}` : ''}</small>
+          <small>${apt.reason || 'Consulta general'} ${aptPhone ? `. 📱 ${aptPhone}` : ''} ${apt.cost ? (`. 💵 $${parseFloat(apt.cost).toLocaleString('es-AR')}` + 
+              (apt.payments && apt.payments.length > 0 ? 
+                ` ${formatPaymentMethods(apt.payments)}` : '')
+            ) : ''}</small>
         </div>
         <div class="actions" onclick="event.stopPropagation()">
           <span class="badge ${badgeClass}">${normStatus}</span>
